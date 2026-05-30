@@ -40,6 +40,7 @@ function Welcome() {
         <ActionCard to="/map" icon={Map} title={t("openMap")} />
         <ActionCard to="/scan" icon={QrCode} title={t("scanQr")} />
         <ActionCard to="/assistant" icon={Sparkles} title={t("askAi")} />
+        <ActionCard to="/voice-test" icon={Mic} title={t("voiceTest")} />
       </section>
 
       <section className="mt-6 text-center text-xs text-muted-foreground">
