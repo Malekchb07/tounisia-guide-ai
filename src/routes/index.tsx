@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Avatar } from "@/components/Avatar";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { useI18n } from "@/lib/i18n";
-import { Map, QrCode, Sparkles, ArrowRight } from "lucide-react";
+import { Map, QrCode, Sparkles, ArrowRight, Mic } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,6 +40,7 @@ function Welcome() {
         <ActionCard to="/map" icon={Map} title={t("openMap")} />
         <ActionCard to="/scan" icon={QrCode} title={t("scanQr")} />
         <ActionCard to="/assistant" icon={Sparkles} title={t("askAi")} />
+        <ActionCard to="/voice-test" icon={Mic} title={t("voiceTest")} />
       </section>
 
       <section className="mt-6 text-center text-xs text-muted-foreground">
