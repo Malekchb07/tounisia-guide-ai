@@ -65,6 +65,7 @@ const T: Record<Lang, Dict> = {
     speakerWorking: "Speaker is working",
     speakerBlocked: "Speaker unavailable",
     sampleText: "Welcome to Djerba, the island of dreams and golden sunsets.",
+    trySpeaking: "Try speaking",
   },
   fr: {
     appName: "TourGuide AI",
@@ -123,6 +124,7 @@ const T: Record<Lang, Dict> = {
     title: "Titre",
     save: "Enregistrer",
     delete: "Supprimer",
+    trySpeaking: "Réessayer la voix",
   },
   ar: {
     appName: "TourGuide AI",
@@ -181,6 +183,7 @@ const T: Record<Lang, Dict> = {
     title: "العنوان",
     save: "حفظ",
     delete: "حذف",
+    trySpeaking: "جرب التحدث",
   },
   it: {
     appName: "TourGuide AI",
@@ -239,6 +242,7 @@ const T: Record<Lang, Dict> = {
     title: "Titolo",
     save: "Salva",
     delete: "Elimina",
+    trySpeaking: "Riprova a parlare",
   },
   de: {
     appName: "TourGuide AI",
@@ -297,6 +301,7 @@ const T: Record<Lang, Dict> = {
     title: "Titel",
     save: "Speichern",
     delete: "Löschen",
+    trySpeaking: "Sprache erneut versuchen",
   },
   es: {
     appName: "TourGuide AI",
@@ -355,6 +360,7 @@ const T: Record<Lang, Dict> = {
     title: "Título",
     save: "Guardar",
     delete: "Eliminar",
+    trySpeaking: "Intenta hablar",
   },
 };
 

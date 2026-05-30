@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES, type Lang } from "@/lib/i18n";
-import { Volume2, Square } from "lucide-react";
+import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
   text?: string;
@@ -22,7 +22,11 @@ function pickVoice(lang: Lang): SpeechSynthesisVoice | undefined {
 export function Avatar({ text, autoSpeak = false, size = "md", showControls = true }: Props) {
   const { lang, t } = useI18n();
   const [speaking, setSpeaking] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speakingRef = useRef(false);
+
+  useEffect(() => { speakingRef.current = speaking; }, [speaking]);
 
   const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
 
@@ -72,6 +76,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   };
 
   const speak = () => {
+    setBlocked(false);
     if (typeof window === "undefined") return;
     if (!("speechSynthesis" in window)) { doSpeak(); return; }
     const synth = window.speechSynthesis;
@@ -88,6 +93,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }
   };
 
+  const retrySpeak = () => {
+    setBlocked(false);
+    speak();
+  };
+
   const stop = () => {
     if (typeof window !== "undefined") {
       try { window.speechSynthesis?.cancel(); } catch {}
@@ -98,34 +108,47 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   useEffect(() => {
     if (!autoSpeak || !text) return;
     let spoken = false;
+    let checkId: ReturnType<typeof setTimeout>;
+
     const trigger = () => {
       if (spoken) return;
       spoken = true;
+      setBlocked(false);
       doSpeak();
       cleanup();
     };
+
     const cleanup = () => {
       window.removeEventListener("pointerdown", trigger);
       window.removeEventListener("keydown", trigger);
       window.removeEventListener("touchstart", trigger);
       window.removeEventListener("scroll", trigger);
     };
-    // Try immediately, then fall back to first user gesture if browser blocked it
+
     const id = setTimeout(() => {
       speak();
+      // If nothing audibly plays after a generous window, show retry control
+      checkId = setTimeout(() => {
+        if (!speakingRef.current) {
+          setBlocked(true);
+        } else {
+          spoken = true;
+        }
+      }, 2200);
+
       setTimeout(() => {
-        if (!window.speechSynthesis?.speaking) {
+        if (!spoken) {
           window.addEventListener("pointerdown", trigger);
           window.addEventListener("keydown", trigger);
           window.addEventListener("touchstart", trigger);
           window.addEventListener("scroll", trigger);
-        } else {
-          spoken = true;
         }
       }, 500);
     }, 300);
+
     return () => {
       clearTimeout(id);
+      clearTimeout(checkId);
       cleanup();
       stop();
     };
@@ -186,6 +209,16 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
         >
           {speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           {speaking ? t("stop") : t("listen")}
+        </button>
+      )}
+      {blocked && (
+        <button
+          type="button"
+          onClick={retrySpeak}
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft transition hover:bg-primary/90"
+        >
+          <RotateCcw className="h-4 w-4" />
+          {t("trySpeaking")}
         </button>
       )}
     </div>
