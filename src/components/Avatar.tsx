@@ -19,16 +19,89 @@ function pickVoice(lang: Lang): SpeechSynthesisVoice | undefined {
   );
 }
 
+// Rough TTS duration estimate (ms) based on chars + rate.
+// ~14 chars/second at rate 1.0 is a decent average across languages.
+function estimateTtsDuration(text: string, rate = 1): number {
+  const chars = Math.max(1, text.trim().length);
+  const base = (chars / 14) * 1000;
+  return Math.max(800, base / Math.max(0.5, rate));
+}
+
+// Viseme-ish mouth shape from a character. Returns { openY, openX } in 0..1.
+function visemeFor(ch: string): { y: number; x: number } {
+  const c = ch.toLowerCase();
+  if ("aàâä".includes(c)) return { y: 1.0, x: 0.9 };
+  if ("oôöuùûü".includes(c)) return { y: 0.85, x: 0.55 };
+  if ("eéèêëiïî".includes(c)) return { y: 0.45, x: 1.0 };
+  if ("mbp".includes(c)) return { y: 0.05, x: 0.75 };
+  if ("fv".includes(c)) return { y: 0.2, x: 0.8 };
+  if ("lnrtdszc".includes(c)) return { y: 0.5, x: 0.85 };
+  if (c === " " || c === "," || c === "." || c === ";" || c === "!" || c === "?") return { y: 0.08, x: 0.7 };
+  return { y: 0.55, x: 0.85 };
+}
+
 export function Avatar({ text, autoSpeak = false, size = "md", showControls = true }: Props) {
   const { lang, t } = useI18n();
   const [speaking, setSpeaking] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  // Mouth opening: y = vertical aperture 0..1, x = horizontal stretch 0..1
+  const [mouth, setMouth] = useState<{ y: number; x: number }>({ y: 0.1, x: 0.7 });
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speakingRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const lipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { speakingRef.current = speaking; }, [speaking]);
 
   const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
+
+  const stopLipsync = () => {
+    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    if (lipTimerRef.current) clearTimeout(lipTimerRef.current);
+    lipTimerRef.current = null;
+    setMouth({ y: 0.05, x: 0.7 });
+  };
+
+  // Drive mouth shape over an estimated duration by stepping through `text`
+  // at a per-char tempo, with a subtle rAF jitter for organic motion.
+  const startLipsync = (sourceText: string, durationMs: number) => {
+    stopLipsync();
+    const chars = sourceText.replace(/\s+/g, " ").split("");
+    if (chars.length === 0) return;
+    const perChar = Math.max(35, durationMs / chars.length);
+    let i = 0;
+    let current = visemeFor(chars[0]);
+    let target = current;
+    const start = performance.now();
+    let lastStep = start;
+
+    const step = (now: number) => {
+      const elapsed = now - start;
+      if (elapsed >= durationMs || !speakingRef.current) {
+        stopLipsync();
+        return;
+      }
+      if (now - lastStep >= perChar) {
+        i = Math.min(chars.length - 1, i + 1);
+        target = visemeFor(chars[i]);
+        lastStep = now;
+      }
+      // Smooth lerp toward target + small jitter
+      const lerp = 0.35;
+      const jitter = (Math.random() - 0.5) * 0.08;
+      current = {
+        y: Math.max(0, Math.min(1, current.y + (target.y - current.y) * lerp + jitter)),
+        x: Math.max(0.4, Math.min(1, current.x + (target.x - current.x) * lerp)),
+      };
+      setMouth(current);
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+
+    // Safety stop
+    lipTimerRef.current = setTimeout(stopLipsync, durationMs + 400);
+  };
 
   const playBeep = () => {
     try {
@@ -44,11 +117,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
       osc.connect(gain).connect(ctx.destination);
       setSpeaking(true);
+      speakingRef.current = true;
+      startLipsync(text || "ah oh ah", 1000);
       osc.start();
       osc.stop(ctx.currentTime + 1.05);
-      osc.onended = () => { setSpeaking(false); ctx.close(); };
+      osc.onended = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); ctx.close(); };
     } catch {
       setSpeaking(false);
+      stopLipsync();
     }
   };
 
@@ -65,10 +141,27 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     u.lang = bcp;
     u.rate = 0.98;
     u.pitch = 1.05;
+    const estimated = estimateTtsDuration(text, u.rate);
     let started = false;
-    u.onstart = () => { started = true; setSpeaking(true); };
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => { setSpeaking(false); if (!started) playBeep(); };
+    let actualStart = 0;
+    u.onstart = () => {
+      started = true;
+      actualStart = performance.now();
+      setSpeaking(true);
+      speakingRef.current = true;
+      startLipsync(text, estimated);
+    };
+    // Word boundary → re-anchor lipsync to the upcoming word for tighter sync
+    u.onboundary = (ev: SpeechSynthesisEvent) => {
+      if (ev.name && ev.name !== "word") return;
+      const remainingText = text.slice(ev.charIndex || 0);
+      if (!remainingText) return;
+      const elapsed = performance.now() - actualStart;
+      const remaining = Math.max(300, estimated - elapsed);
+      startLipsync(remainingText, remaining);
+    };
+    u.onend = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); };
+    u.onerror = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); if (!started) playBeep(); };
     utteranceRef.current = u;
     setTimeout(() => synth.speak(u), 60);
     // Fallback to beep if TTS never starts (mobile autoplay block / missing voices)
@@ -103,6 +196,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       try { window.speechSynthesis?.cancel(); } catch {}
     }
     setSpeaking(false);
+    speakingRef.current = false;
+    stopLipsync();
   };
 
   useEffect(() => {
@@ -127,7 +222,6 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
     const id = setTimeout(() => {
       speak();
-      // If nothing audibly plays after a generous window, show retry control
       checkId = setTimeout(() => {
         if (!speakingRef.current) {
           setBlocked(true);
@@ -157,10 +251,12 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   useEffect(() => () => stop(), []);
 
+  const mouthRy = 1.5 + mouth.y * 7.5; // 1.5..9
+  const mouthRx = 7 + mouth.x * 6;     // 7..13
+
   return (
     <div className="flex flex-col items-center gap-3">
       <div className={`relative ${dim} avatar-bob`}>
-        {/* Soft halo */}
         <div className="absolute inset-0 rounded-full bg-sunset opacity-30 blur-2xl" />
         <svg viewBox="0 0 200 200" className="relative h-full w-full drop-shadow-xl" aria-hidden>
           <defs>
@@ -178,25 +274,30 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
             </linearGradient>
           </defs>
           <circle cx="100" cy="100" r="96" fill="url(#bg)" />
-          {/* Headscarf */}
           <path d="M40 110 C40 60, 160 60, 160 110 L160 150 C160 175, 130 190, 100 190 C70 190, 40 175, 40 150 Z" fill="url(#scarf)" />
-          {/* Face */}
           <ellipse cx="100" cy="115" rx="44" ry="50" fill="url(#skin)" />
-          {/* Hair edge */}
           <path d="M60 90 Q100 75 140 90 L140 100 Q100 88 60 100 Z" fill="oklch(0.27 0.04 145)" opacity="0.6" />
-          {/* Eyes */}
           <g>
             <ellipse cx="84" cy="112" rx="4" ry={speaking ? 4 : 5} fill="#2b1d12" />
             <ellipse cx="116" cy="112" rx="4" ry={speaking ? 4 : 5} fill="#2b1d12" />
           </g>
-          {/* Blush */}
           <circle cx="74" cy="132" r="6" fill="oklch(0.7 0.13 25)" opacity="0.35" />
           <circle cx="126" cy="132" r="6" fill="oklch(0.7 0.13 25)" opacity="0.35" />
-          {/* Mouth (animated) */}
-          <g style={{ transformOrigin: "100px 148px" }} className={speaking ? "avatar-mouth-talking" : ""}>
-            <ellipse cx="100" cy="148" rx="11" ry={speaking ? 7 : 2.5} fill="#7a2a1a" />
+          {/* Mouth — driven by lipsync state */}
+          <g style={{ transformOrigin: "100px 148px", transition: "transform 60ms linear" }}>
+            <ellipse
+              cx="100"
+              cy="148"
+              rx={speaking ? mouthRx : 11}
+              ry={speaking ? mouthRy : 2.5}
+              fill="#7a2a1a"
+              style={{ transition: "rx 70ms linear, ry 70ms linear" }}
+            />
+            {/* Inner mouth shadow for depth when wide open */}
+            {speaking && mouth.y > 0.4 && (
+              <ellipse cx="100" cy={148 + mouthRy * 0.2} rx={mouthRx * 0.6} ry={mouthRy * 0.55} fill="#3a0f08" opacity={0.6} />
+            )}
           </g>
-          {/* Earring */}
           <circle cx="56" cy="130" r="3" fill="oklch(0.82 0.13 84)" />
           <circle cx="144" cy="130" r="3" fill="oklch(0.82 0.13 84)" />
         </svg>
