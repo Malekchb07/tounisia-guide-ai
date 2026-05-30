@@ -22,7 +22,7 @@ function Welcome() {
     <div className="mx-auto max-w-md px-5 py-6">
       <section className="relative overflow-hidden rounded-3xl bg-sunset p-6 text-primary-foreground shadow-warm">
         <div className="relative z-10 flex flex-col items-center text-center">
-          <Avatar text={t("intro")} autoSpeak={false} size="lg" showControls />
+          <Avatar text={t("intro")} autoSpeak size="lg" showControls />
           <h1 className="mt-4 font-display text-3xl font-bold leading-tight">{t("appName")}</h1>
           <p className="mt-1 text-sm opacity-95">{t("tagline")}</p>
         </div>
