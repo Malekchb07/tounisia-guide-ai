@@ -75,10 +75,6 @@ export function warmUpSpeechSynthesis(): void {
     warmup.rate = 1;
     synth.resume();
     synth.speak(warmup);
-    window.setTimeout(() => {
-      if (!synth.speaking) return;
-      synth.cancel();
-    }, 120);
   } catch {
     /* Ignore browsers that reject gesture warmup. */
   }
