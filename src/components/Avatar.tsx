@@ -108,34 +108,47 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   useEffect(() => {
     if (!autoSpeak || !text) return;
     let spoken = false;
+    let checkId: ReturnType<typeof setTimeout>;
+
     const trigger = () => {
       if (spoken) return;
       spoken = true;
+      setBlocked(false);
       doSpeak();
       cleanup();
     };
+
     const cleanup = () => {
       window.removeEventListener("pointerdown", trigger);
       window.removeEventListener("keydown", trigger);
       window.removeEventListener("touchstart", trigger);
       window.removeEventListener("scroll", trigger);
     };
-    // Try immediately, then fall back to first user gesture if browser blocked it
+
     const id = setTimeout(() => {
       speak();
+      // If nothing audibly plays after a generous window, show retry control
+      checkId = setTimeout(() => {
+        if (!speakingRef.current) {
+          setBlocked(true);
+        } else {
+          spoken = true;
+        }
+      }, 2200);
+
       setTimeout(() => {
-        if (!window.speechSynthesis?.speaking) {
+        if (!spoken) {
           window.addEventListener("pointerdown", trigger);
           window.addEventListener("keydown", trigger);
           window.addEventListener("touchstart", trigger);
           window.addEventListener("scroll", trigger);
-        } else {
-          spoken = true;
         }
       }, 500);
     }, 300);
+
     return () => {
       clearTimeout(id);
+      clearTimeout(checkId);
       cleanup();
       stop();
     };
