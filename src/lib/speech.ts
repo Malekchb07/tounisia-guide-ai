@@ -63,3 +63,39 @@ export function pickSpeechVoice(targetBcp: string): SpeechSynthesisVoice | undef
     voices.find((v) => v.lang.toLowerCase().includes(short))
   );
 }
+
+export function warmUpSpeechSynthesis(): void {
+  const synth = getSynth();
+  if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+  void preloadSpeechVoices();
+  try {
+    const warmup = new SpeechSynthesisUtterance(" ");
+    warmup.volume = 0;
+    warmup.rate = 1;
+    synth.resume();
+    synth.speak(warmup);
+    window.setTimeout(() => {
+      if (!synth.speaking) return;
+      synth.cancel();
+    }, 120);
+  } catch {
+    /* Ignore browsers that reject gesture warmup. */
+  }
+}
+
+export function installSpeechWarmupListeners(): () => void {
+  if (typeof window === "undefined") return () => {};
+  const warmup = () => {
+    warmUpSpeechSynthesis();
+    cleanup();
+  };
+  const cleanup = () => {
+    window.removeEventListener("pointerdown", warmup);
+    window.removeEventListener("touchstart", warmup);
+    window.removeEventListener("keydown", warmup);
+  };
+  window.addEventListener("pointerdown", warmup, { passive: true });
+  window.addEventListener("touchstart", warmup, { passive: true });
+  window.addEventListener("keydown", warmup);
+  return cleanup;
+}
