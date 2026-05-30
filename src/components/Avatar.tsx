@@ -76,6 +76,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   };
 
   const speak = () => {
+    setBlocked(false);
     if (typeof window === "undefined") return;
     if (!("speechSynthesis" in window)) { doSpeak(); return; }
     const synth = window.speechSynthesis;
@@ -90,6 +91,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     } else {
       doSpeak();
     }
+  };
+
+  const retrySpeak = () => {
+    setBlocked(false);
+    speak();
   };
 
   const stop = () => {
