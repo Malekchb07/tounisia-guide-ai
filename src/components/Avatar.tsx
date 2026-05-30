@@ -140,7 +140,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     if (typeof window === "undefined" || !text) return;
     ttsStartedRef.current = false;
     if (!("speechSynthesis" in window)) {
-      playBeep();
+      setBlocked(true);
       return;
     }
     const synth = window.speechSynthesis;
@@ -261,7 +261,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     };
 
     const id = setTimeout(() => {
-        void preloadSpeechVoices().then(() => {
+      void preloadSpeechVoices().then(() => {
         if (spoken) return;
         speak();
         checkId = setTimeout(() => {
