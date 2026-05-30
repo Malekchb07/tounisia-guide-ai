@@ -155,9 +155,12 @@ function VoiceTestPage() {
     utterance.rate = 0.95;
     utterance.pitch = 1.05;
     utterance.volume = 1;
-    utterance.onstart = () => setIsPlaying(true);
+    let started = false;
+    utterance.onstart = () => { started = true; setIsPlaying(true); };
     utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
+    utterance.onerror = () => { setIsPlaying(false); if (!started) playBeep(); };
+    // If TTS never starts within 1.5s, fall back to beep
+    setTimeout(() => { if (!started) playBeep(); }, 1500);
 
     const assignVoiceAndSpeak = () => {
       const voices = synth.getVoices();
