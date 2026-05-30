@@ -70,11 +70,36 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   useEffect(() => {
     if (!autoSpeak || !text) return;
-    // Browsers block speech without a user gesture; this is a best-effort attempt.
-    // The visible Listen button is always the reliable trigger.
-    const id = setTimeout(speak, 300);
+    let spoken = false;
+    const trigger = () => {
+      if (spoken) return;
+      spoken = true;
+      doSpeak();
+      cleanup();
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointerdown", trigger);
+      window.removeEventListener("keydown", trigger);
+      window.removeEventListener("touchstart", trigger);
+      window.removeEventListener("scroll", trigger);
+    };
+    // Try immediately, then fall back to first user gesture if browser blocked it
+    const id = setTimeout(() => {
+      speak();
+      setTimeout(() => {
+        if (!window.speechSynthesis?.speaking) {
+          window.addEventListener("pointerdown", trigger);
+          window.addEventListener("keydown", trigger);
+          window.addEventListener("touchstart", trigger);
+          window.addEventListener("scroll", trigger);
+        } else {
+          spoken = true;
+        }
+      }, 500);
+    }, 300);
     return () => {
       clearTimeout(id);
+      cleanup();
       stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
