@@ -108,6 +108,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
       const ctx = new Ctx();
+      try { void ctx.resume(); } catch {}
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -116,6 +117,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
       gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
       osc.connect(gain).connect(ctx.destination);
+      setBlocked(false);
       setSpeaking(true);
       speakingRef.current = true;
       startLipsync(text || "ah oh ah", 1000);
@@ -147,6 +149,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     u.onstart = () => {
       started = true;
       actualStart = performance.now();
+      setBlocked(false);
       setSpeaking(true);
       speakingRef.current = true;
       startLipsync(text, estimated);
@@ -163,7 +166,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     u.onend = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); };
     u.onerror = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); if (!started) playBeep(); };
     utteranceRef.current = u;
-    setTimeout(() => synth.speak(u), 60);
+    try {
+      synth.speak(u);
+    } catch {
+      playBeep();
+    }
     // Fallback to beep if TTS never starts (mobile autoplay block / missing voices)
     setTimeout(() => { if (!started) playBeep(); }, 1500);
   };
@@ -171,19 +178,9 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   const speak = () => {
     setBlocked(false);
     if (typeof window === "undefined") return;
-    if (!("speechSynthesis" in window)) { doSpeak(); return; }
-    const synth = window.speechSynthesis;
-    if (synth.getVoices().length === 0) {
-      const handler = () => {
-        synth.removeEventListener("voiceschanged", handler);
-        doSpeak();
-      };
-      synth.addEventListener("voiceschanged", handler);
-      synth.getVoices();
-      setTimeout(doSpeak, 600);
-    } else {
-      doSpeak();
-    }
+    // Speak immediately so manual clicks keep the browser's audio permission gesture.
+    // If voices are still loading, the browser will use the best default for `u.lang`.
+    doSpeak();
   };
 
   const retrySpeak = () => {
