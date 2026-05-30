@@ -65,6 +65,7 @@ const T: Record<Lang, Dict> = {
     speakerWorking: "Speaker is working",
     speakerBlocked: "Speaker unavailable",
     sampleText: "Welcome to Djerba, the island of dreams and golden sunsets.",
+    trySpeaking: "Try speaking",
   },
   fr: {
     appName: "TourGuide AI",
