@@ -124,6 +124,7 @@ const T: Record<Lang, Dict> = {
     title: "Titre",
     save: "Enregistrer",
     delete: "Supprimer",
+    trySpeaking: "Réessayer la voix",
   },
   ar: {
     appName: "TourGuide AI",
