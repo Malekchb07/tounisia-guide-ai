@@ -22,19 +22,19 @@ export function preloadSpeechVoices(timeoutMs = 2500): Promise<SpeechSynthesisVo
   if (ready.length > 0) return Promise.resolve(ready);
   if (voiceLoadPromise) return voiceLoadPromise;
 
-  voiceLoadPromise = new Promise((resolve) => {
+  const promise: Promise<SpeechSynthesisVoice[]> = new Promise((resolve) => {
     let done = false;
     const finish = () => {
       if (done) return;
       const voices = getSpeechVoices();
       if (voices.length === 0) return;
       done = true;
-      synth.removeEventListener?.("voiceschanged", finish);
+      synth.removeEventListener?.("voiceschanged", finishAndClear);
       resolve(voices);
     };
     const timeout = window.setTimeout(() => {
       done = true;
-      synth.removeEventListener?.("voiceschanged", finish);
+      synth.removeEventListener?.("voiceschanged", finishAndClear);
       resolve(getSpeechVoices());
     }, timeoutMs);
     const finishAndClear = () => {
@@ -48,7 +48,8 @@ export function preloadSpeechVoices(timeoutMs = 2500): Promise<SpeechSynthesisVo
     voiceLoadPromise = null;
   });
 
-  return voiceLoadPromise;
+  voiceLoadPromise = promise;
+  return promise;
 }
 
 export function pickSpeechVoice(targetBcp: string): SpeechSynthesisVoice | undefined {
