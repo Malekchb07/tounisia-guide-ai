@@ -25,7 +25,6 @@ export function preloadSpeechVoices(timeoutMs = 2500): Promise<SpeechSynthesisVo
   const promise: Promise<SpeechSynthesisVoice[]> = new Promise<SpeechSynthesisVoice[]>(
     (resolve) => {
       let done = false;
-      let timeout: number;
       function finishAndClear() {
         finish();
         if (done) window.clearTimeout(timeout);
@@ -38,7 +37,7 @@ export function preloadSpeechVoices(timeoutMs = 2500): Promise<SpeechSynthesisVo
         synth.removeEventListener?.("voiceschanged", finishAndClear);
         resolve(voices);
       };
-      timeout = window.setTimeout(() => {
+      const timeout = window.setTimeout(() => {
         done = true;
         synth.removeEventListener?.("voiceschanged", finishAndClear);
         resolve(getSpeechVoices());
