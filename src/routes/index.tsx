@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Avatar } from "@/components/Avatar";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { useI18n } from "@/lib/i18n";
-import { Map, QrCode, Sparkles, ArrowRight } from "lucide-react";
+import { Map, QrCode, Sparkles, ArrowRight, Mic } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
