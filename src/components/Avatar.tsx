@@ -211,6 +211,16 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
           {speaking ? t("stop") : t("listen")}
         </button>
       )}
+      {blocked && (
+        <button
+          type="button"
+          onClick={retrySpeak}
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft transition hover:bg-primary/90"
+        >
+          <RotateCcw className="h-4 w-4" />
+          {t("trySpeaking")}
+        </button>
+      )}
     </div>
   );
 }
