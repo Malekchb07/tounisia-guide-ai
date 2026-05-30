@@ -22,7 +22,11 @@ function pickVoice(lang: Lang): SpeechSynthesisVoice | undefined {
 export function Avatar({ text, autoSpeak = false, size = "md", showControls = true }: Props) {
   const { lang, t } = useI18n();
   const [speaking, setSpeaking] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speakingRef = useRef(false);
+
+  useEffect(() => { speakingRef.current = speaking; }, [speaking]);
 
   const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
 
