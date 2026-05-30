@@ -118,9 +118,32 @@ function VoiceTestPage() {
     }
   };
 
+  const playBeep = () => {
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) { setSpeakerReady(false); return; }
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.05);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
+      osc.connect(gain).connect(ctx.destination);
+      setIsPlaying(true);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.25);
+      osc.onended = () => { setIsPlaying(false); ctx.close(); };
+    } catch {
+      setSpeakerReady(false);
+      setIsPlaying(false);
+    }
+  };
+
   const playSample = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setSpeakerReady(false);
+      playBeep();
       return;
     }
     const synth = window.speechSynthesis;
