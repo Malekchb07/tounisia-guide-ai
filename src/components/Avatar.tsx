@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES, type Lang } from "@/lib/i18n";
-import { Volume2, Square } from "lucide-react";
+import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
   text?: string;
