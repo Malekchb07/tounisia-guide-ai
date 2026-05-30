@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
+import { preloadSpeechVoices } from "@/lib/speech";
 import { Toaster } from "@/components/ui/sonner";
 import { TopBar, BottomNav } from "@/components/Chrome";
 
@@ -89,6 +90,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    void preloadSpeechVoices();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
