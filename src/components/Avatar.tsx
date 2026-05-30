@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useI18n, LANGUAGES, type Lang } from "@/lib/i18n";
+import { useI18n, LANGUAGES } from "@/lib/i18n";
 import { pickSpeechVoice, preloadSpeechVoices } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
 
@@ -156,7 +156,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }
     const u = new SpeechSynthesisUtterance(text);
     const bcp = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
-    const v = pickVoice(lang);
+    const v = pickSpeechVoice(bcp);
     if (v) u.voice = v;
     u.lang = bcp;
     u.rate = 0.98;
@@ -191,17 +191,17 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       setSpeaking(false);
       speakingRef.current = false;
       stopLipsync();
-      if (!started) playBeep();
+      if (!started) setBlocked(true);
     };
     utteranceRef.current = u;
     try {
       synth.speak(u);
     } catch {
-      playBeep();
+      setBlocked(true);
     }
-    // Fallback to beep if TTS never starts (mobile autoplay block / missing voices)
+    // If TTS never starts, expose retry instead of masking the issue with a tone.
     setTimeout(() => {
-      if (!started) playBeep();
+      if (!started) setBlocked(true);
     }, 1500);
   };
 
@@ -261,7 +261,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     };
 
     const id = setTimeout(() => {
-      void ensureVoicesReady().then(() => {
+        void preloadSpeechVoices().then(() => {
         if (spoken) return;
         speak();
         checkId = setTimeout(() => {
