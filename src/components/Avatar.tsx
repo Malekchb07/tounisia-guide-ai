@@ -26,8 +26,31 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
 
+  const playBeep = () => {
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
+      osc.connect(gain).connect(ctx.destination);
+      setSpeaking(true);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.05);
+      osc.onended = () => { setSpeaking(false); ctx.close(); };
+    } catch {
+      setSpeaking(false);
+    }
+  };
+
   const doSpeak = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || !text) return;
+    if (typeof window === "undefined" || !text) return;
+    if (!("speechSynthesis" in window)) { playBeep(); return; }
     const synth = window.speechSynthesis;
     try { synth.cancel(); } catch {}
     try { synth.resume(); } catch {}
@@ -38,15 +61,19 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     u.lang = bcp;
     u.rate = 0.98;
     u.pitch = 1.05;
-    u.onstart = () => setSpeaking(true);
+    let started = false;
+    u.onstart = () => { started = true; setSpeaking(true); };
     u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
+    u.onerror = () => { setSpeaking(false); if (!started) playBeep(); };
     utteranceRef.current = u;
     setTimeout(() => synth.speak(u), 60);
+    // Fallback to beep if TTS never starts (mobile autoplay block / missing voices)
+    setTimeout(() => { if (!started) playBeep(); }, 1500);
   };
 
   const speak = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (typeof window === "undefined") return;
+    if (!("speechSynthesis" in window)) { doSpeak(); return; }
     const synth = window.speechSynthesis;
     if (synth.getVoices().length === 0) {
       const handler = () => {
