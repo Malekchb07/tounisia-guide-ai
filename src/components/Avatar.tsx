@@ -108,7 +108,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
       const ctx = new Ctx();
-      try { void ctx.resume(); } catch {}
+      try { void ctx.resume(); } catch { /* AudioContext resume can fail before user interaction. */ }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -134,8 +134,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     if (typeof window === "undefined" || !text) return;
     if (!("speechSynthesis" in window)) { playBeep(); return; }
     const synth = window.speechSynthesis;
-    try { synth.cancel(); } catch {}
-    try { synth.resume(); } catch {}
+    try { synth.cancel(); } catch { /* Speech synthesis may be unavailable on some browsers. */ }
+    try { synth.resume(); } catch { /* Speech synthesis may be unavailable on some browsers. */ }
     const u = new SpeechSynthesisUtterance(text);
     const bcp = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
     const v = pickVoice(lang);
@@ -190,7 +190,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const stop = () => {
     if (typeof window !== "undefined") {
-      try { window.speechSynthesis?.cancel(); } catch {}
+      try { window.speechSynthesis?.cancel(); } catch { /* Ignore unsupported speech cancellation. */ }
     }
     setSpeaking(false);
     speakingRef.current = false;
