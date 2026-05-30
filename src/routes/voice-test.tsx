@@ -120,25 +120,46 @@ function VoiceTestPage() {
   };
 
   const playSample = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setSpeakerReady(false);
+      return;
+    }
     const synth = window.speechSynthesis;
-    try { synth.cancel(); } catch {}
-    try { synth.resume(); } catch {}
 
+    // Create utterance synchronously inside the user gesture
     const utterance = new SpeechSynthesisUtterance(t("sampleText"));
     const bcp = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
-    const voices = synth.getVoices();
-    const voice =
-      voices.find((v) => v.lang === bcp) ||
-      voices.find((v) => v.lang.startsWith(bcp.slice(0, 2)));
-    if (voice) utterance.voice = voice;
     utterance.lang = bcp;
     utterance.rate = 0.95;
     utterance.pitch = 1.05;
+    utterance.volume = 1;
     utterance.onstart = () => setIsPlaying(true);
     utterance.onend = () => setIsPlaying(false);
     utterance.onerror = () => setIsPlaying(false);
-    synth.speak(utterance);
+
+    const assignVoiceAndSpeak = () => {
+      const voices = synth.getVoices();
+      const voice =
+        voices.find((v) => v.lang === bcp) ||
+        voices.find((v) => v.lang.startsWith(bcp.slice(0, 2)));
+      if (voice) utterance.voice = voice;
+      try { synth.cancel(); } catch {}
+      try { synth.resume(); } catch {}
+      // Small delay works around Chrome cancel+speak race
+      setTimeout(() => synth.speak(utterance), 60);
+    };
+
+    if (synth.getVoices().length === 0) {
+      const handler = () => {
+        synth.removeEventListener("voiceschanged", handler);
+        assignVoiceAndSpeak();
+      };
+      synth.addEventListener("voiceschanged", handler);
+      // Fallback if voiceschanged never fires
+      setTimeout(assignVoiceAndSpeak, 500);
+    } else {
+      assignVoiceAndSpeak();
+    }
   };
 
   const stopSample = () => {
