@@ -183,6 +183,7 @@ const T: Record<Lang, Dict> = {
     title: "العنوان",
     save: "حفظ",
     delete: "حذف",
+    trySpeaking: "جرب التحدث",
   },
   it: {
     appName: "TourGuide AI",
@@ -241,6 +242,7 @@ const T: Record<Lang, Dict> = {
     title: "Titolo",
     save: "Salva",
     delete: "Elimina",
+    trySpeaking: "Riprova a parlare",
   },
   de: {
     appName: "TourGuide AI",
@@ -299,6 +301,7 @@ const T: Record<Lang, Dict> = {
     title: "Titel",
     save: "Speichern",
     delete: "Löschen",
+    trySpeaking: "Sprache erneut versuchen",
   },
   es: {
     appName: "TourGuide AI",
@@ -357,6 +360,7 @@ const T: Record<Lang, Dict> = {
     title: "Título",
     save: "Guardar",
     delete: "Eliminar",
+    trySpeaking: "Intenta hablar",
   },
 };
 
