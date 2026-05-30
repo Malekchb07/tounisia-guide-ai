@@ -31,13 +31,12 @@ function VoiceTestPage() {
   const animationFrameRef = useRef<number>(0);
   const chunksRef = useRef<Blob[]>([]);
 
-  // Check speaker support on mount
+  // Check speaker support on mount — assume available unless we prove otherwise
   useEffect(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      setSpeakerReady(true);
-    } else {
-      setSpeakerReady(false);
-    }
+    if (typeof window === "undefined") return;
+    const hasTTS = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined";
+    const hasAudio = typeof window.Audio !== "undefined" || typeof window.AudioContext !== "undefined";
+    setSpeakerReady(hasTTS || hasAudio);
   }, []);
 
   // Check microphone permission status
@@ -119,9 +118,32 @@ function VoiceTestPage() {
     }
   };
 
+  const playBeep = () => {
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) { setSpeakerReady(false); return; }
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.05);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
+      osc.connect(gain).connect(ctx.destination);
+      setIsPlaying(true);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.25);
+      osc.onended = () => { setIsPlaying(false); ctx.close(); };
+    } catch {
+      setSpeakerReady(false);
+      setIsPlaying(false);
+    }
+  };
+
   const playSample = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setSpeakerReady(false);
+      playBeep();
       return;
     }
     const synth = window.speechSynthesis;
@@ -133,9 +155,12 @@ function VoiceTestPage() {
     utterance.rate = 0.95;
     utterance.pitch = 1.05;
     utterance.volume = 1;
-    utterance.onstart = () => setIsPlaying(true);
+    let started = false;
+    utterance.onstart = () => { started = true; setIsPlaying(true); };
     utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
+    utterance.onerror = () => { setIsPlaying(false); if (!started) playBeep(); };
+    // If TTS never starts within 1.5s, fall back to beep
+    setTimeout(() => { if (!started) playBeep(); }, 1500);
 
     const assignVoiceAndSpeak = () => {
       const voices = synth.getVoices();
