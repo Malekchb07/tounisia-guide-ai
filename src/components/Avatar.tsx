@@ -254,19 +254,38 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   useEffect(() => {
     if (!autoSpeak || !text) return;
+    // Snapshot current text/lang so async callbacks always use the latest values
+    // that triggered this effect (avoids stale closure on rapid route/lang changes).
+    const currentText = text;
+    const currentLang = lang;
+
+    // Immediately cancel any in-flight speech from a previous route/lang.
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* ignore */
+      }
+    }
+    stopLipsync();
+    setSpeaking(false);
+    speakingRef.current = false;
+    setBlocked(false);
+
     let spoken = false;
-    let checkId: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    let checkId: ReturnType<typeof setTimeout> | undefined;
+    let retryId: ReturnType<typeof setTimeout> | undefined;
+    let listenersId: ReturnType<typeof setTimeout> | undefined;
 
     const trigger = () => {
-      if (spoken) return;
+      if (spoken || cancelled) return;
       setBlocked(false);
-      doSpeak();
+      doSpeak(currentText, currentLang);
       setTimeout(() => {
-        if (ttsStartedRef.current) {
-          spoken = true;
-        } else {
-          setBlocked(true);
-        }
+        if (cancelled) return;
+        if (ttsStartedRef.current) spoken = true;
+        else setBlocked(true);
       }, 700);
       cleanup();
     };
@@ -280,13 +299,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
     const id = setTimeout(() => {
       void preloadSpeechVoices().then(() => {
-        if (spoken) return;
-        speak();
+        if (cancelled || spoken) return;
+        doSpeak(currentText, currentLang);
         checkId = setTimeout(() => {
+          if (cancelled) return;
           if (!ttsStartedRef.current) {
-            // Retry once — some browsers need a second nudge after voices load.
-            speak();
-            setTimeout(() => {
+            doSpeak(currentText, currentLang);
+            retryId = setTimeout(() => {
+              if (cancelled) return;
               if (!ttsStartedRef.current) setBlocked(true);
               else spoken = true;
             }, 1200);
@@ -295,20 +315,22 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
           }
         }, 2200);
 
-        setTimeout(() => {
-          if (!spoken) {
-            window.addEventListener("pointerdown", trigger);
-            window.addEventListener("keydown", trigger);
-            window.addEventListener("touchstart", trigger);
-            window.addEventListener("scroll", trigger);
-          }
+        listenersId = setTimeout(() => {
+          if (cancelled || spoken) return;
+          window.addEventListener("pointerdown", trigger);
+          window.addEventListener("keydown", trigger);
+          window.addEventListener("touchstart", trigger);
+          window.addEventListener("scroll", trigger);
         }, 500);
       });
     }, 300);
 
     return () => {
+      cancelled = true;
       clearTimeout(id);
-      clearTimeout(checkId);
+      if (checkId) clearTimeout(checkId);
+      if (retryId) clearTimeout(retryId);
+      if (listenersId) clearTimeout(listenersId);
       cleanup();
       stop();
     };
