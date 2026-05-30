@@ -1,29 +1,67 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Avatar } from "@/components/Avatar";
+import { LanguageSelector } from "@/components/LanguageSelector";
+import { useI18n } from "@/lib/i18n";
+import { Map, QrCode, Sparkles, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "TourGuide AI — Discover Djerba" },
+      { name: "description", content: "Multilingual AI tourism guide for Djerba and Medenine: monuments, museums, beaches, restaurants and more." },
+      { property: "og:title", content: "TourGuide AI — Discover Djerba" },
+      { property: "og:description", content: "Multilingual AI tourism guide for Djerba and Medenine." },
     ],
   }),
-  component: Index,
+  component: Welcome,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Welcome() {
+  const { t } = useI18n();
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="mx-auto max-w-md px-5 py-6">
+      <section className="relative overflow-hidden rounded-3xl bg-sunset p-6 text-primary-foreground shadow-warm">
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <Avatar text={t("intro")} autoSpeak={false} size="lg" showControls />
+          <h1 className="mt-4 font-display text-3xl font-bold leading-tight">{t("appName")}</h1>
+          <p className="mt-1 text-sm opacity-95">{t("tagline")}</p>
+        </div>
+        <div className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-accent/40 blur-2xl" />
+      </section>
+
+      <section className="mt-6 rounded-3xl bg-card p-5 shadow-soft">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("chooseLanguage")}
+        </h2>
+        <LanguageSelector />
+      </section>
+
+      <section className="mt-6 grid grid-cols-1 gap-3">
+        <ActionCard to="/map" icon={Map} title={t("openMap")} />
+        <ActionCard to="/scan" icon={QrCode} title={t("scanQr")} />
+        <ActionCard to="/assistant" icon={Sparkles} title={t("askAi")} />
+      </section>
+
+      <section className="mt-6 text-center text-xs text-muted-foreground">
+        <Link to="/admin" className="underline-offset-2 hover:underline">{t("admin")}</Link>
+      </section>
     </div>
+  );
+}
+
+function ActionCard({ to, icon: Icon, title }: { to: string; icon: typeof Map; title: string }) {
+  return (
+    <Link
+      to={to}
+      className="group flex items-center justify-between rounded-2xl border border-border bg-card px-5 py-4 shadow-soft transition hover:border-primary hover:shadow-warm"
+    >
+      <span className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-primary">
+          <Icon className="h-5 w-5" />
+        </span>
+        <span className="font-medium">{title}</span>
+      </span>
+      <ArrowRight className="h-5 w-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary" />
+    </Link>
   );
 }
