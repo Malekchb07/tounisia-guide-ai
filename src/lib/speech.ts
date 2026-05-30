@@ -22,30 +22,32 @@ export function preloadSpeechVoices(timeoutMs = 2500): Promise<SpeechSynthesisVo
   if (ready.length > 0) return Promise.resolve(ready);
   if (voiceLoadPromise) return voiceLoadPromise;
 
-  const promise: Promise<SpeechSynthesisVoice[]> = new Promise<SpeechSynthesisVoice[]>((resolve) => {
-    let done = false;
-    let timeout: number;
-    function finishAndClear() {
-      finish();
-      if (done) window.clearTimeout(timeout);
-    }
-    const finish = () => {
-      if (done) return;
-      const voices = getSpeechVoices();
-      if (voices.length === 0) return;
-      done = true;
-      synth.removeEventListener?.("voiceschanged", finishAndClear);
-      resolve(voices);
-    };
-    timeout = window.setTimeout(() => {
-      done = true;
-      synth.removeEventListener?.("voiceschanged", finishAndClear);
-      resolve(getSpeechVoices());
-    }, timeoutMs);
+  const promise: Promise<SpeechSynthesisVoice[]> = new Promise<SpeechSynthesisVoice[]>(
+    (resolve) => {
+      let done = false;
+      let timeout: number;
+      function finishAndClear() {
+        finish();
+        if (done) window.clearTimeout(timeout);
+      }
+      const finish = () => {
+        if (done) return;
+        const voices = getSpeechVoices();
+        if (voices.length === 0) return;
+        done = true;
+        synth.removeEventListener?.("voiceschanged", finishAndClear);
+        resolve(voices);
+      };
+      timeout = window.setTimeout(() => {
+        done = true;
+        synth.removeEventListener?.("voiceschanged", finishAndClear);
+        resolve(getSpeechVoices());
+      }, timeoutMs);
 
-    synth.addEventListener?.("voiceschanged", finishAndClear);
-    window.setTimeout(finishAndClear, 0);
-  }).finally(() => {
+      synth.addEventListener?.("voiceschanged", finishAndClear);
+      window.setTimeout(finishAndClear, 0);
+    },
+  ).finally(() => {
     voiceLoadPromise = null;
   });
 
