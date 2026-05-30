@@ -49,6 +49,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   const [mouth, setMouth] = useState<{ y: number; x: number }>({ y: 0.1, x: 0.7 });
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speakingRef = useRef(false);
+  const ttsStartedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const lipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -146,6 +147,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const doSpeak = () => {
     if (typeof window === "undefined" || !text) return;
+    ttsStartedRef.current = false;
     if (!("speechSynthesis" in window)) {
       playBeep();
       return;
@@ -173,6 +175,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     let actualStart = 0;
     u.onstart = () => {
       started = true;
+      ttsStartedRef.current = true;
       actualStart = performance.now();
       setBlocked(false);
       setSpeaking(true);
@@ -222,6 +225,9 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   const retrySpeak = () => {
     setBlocked(false);
     speak();
+    setTimeout(() => {
+      if (!ttsStartedRef.current) setBlocked(true);
+    }, 1800);
   };
 
   const stop = () => {
@@ -244,9 +250,15 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
     const trigger = () => {
       if (spoken) return;
-      spoken = true;
       setBlocked(false);
       doSpeak();
+      setTimeout(() => {
+        if (ttsStartedRef.current) {
+          spoken = true;
+        } else {
+          setBlocked(true);
+        }
+      }, 700);
       cleanup();
     };
 
@@ -260,7 +272,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     const id = setTimeout(() => {
       speak();
       checkId = setTimeout(() => {
-        if (!speakingRef.current) {
+        if (!ttsStartedRef.current) {
           setBlocked(true);
         } else {
           spoken = true;
