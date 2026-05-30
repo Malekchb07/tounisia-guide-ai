@@ -26,40 +26,57 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
 
-  const speak = () => {
+  const doSpeak = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window) || !text) return;
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    try { synth.cancel(); } catch {}
+    try { synth.resume(); } catch {}
     const u = new SpeechSynthesisUtterance(text);
+    const bcp = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
     const v = pickVoice(lang);
     if (v) u.voice = v;
-    u.lang = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
+    u.lang = bcp;
     u.rate = 0.98;
     u.pitch = 1.05;
     u.onstart = () => setSpeaking(true);
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     utteranceRef.current = u;
-    window.speechSynthesis.speak(u);
+    setTimeout(() => synth.speak(u), 60);
+  };
+
+  const speak = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    if (synth.getVoices().length === 0) {
+      const handler = () => {
+        synth.removeEventListener("voiceschanged", handler);
+        doSpeak();
+      };
+      synth.addEventListener("voiceschanged", handler);
+      synth.getVoices();
+      setTimeout(doSpeak, 600);
+    } else {
+      doSpeak();
+    }
   };
 
   const stop = () => {
-    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    if (typeof window !== "undefined") {
+      try { window.speechSynthesis?.cancel(); } catch {}
+    }
     setSpeaking(false);
   };
 
   useEffect(() => {
     if (!autoSpeak || !text) return;
-    // load voices once available
-    const trigger = () => speak();
-    if (typeof window !== "undefined") {
-      if (window.speechSynthesis.getVoices().length === 0) {
-        window.speechSynthesis.onvoiceschanged = trigger;
-      } else {
-        const id = setTimeout(trigger, 300);
-        return () => clearTimeout(id);
-      }
-    }
-    return () => stop();
+    // Browsers block speech without a user gesture; this is a best-effort attempt.
+    // The visible Listen button is always the reliable trigger.
+    const id = setTimeout(speak, 300);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, lang, autoSpeak]);
 
