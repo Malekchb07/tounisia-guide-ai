@@ -299,23 +299,31 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     };
 
     const id = setTimeout(() => {
-      speak();
-      checkId = setTimeout(() => {
-        if (!ttsStartedRef.current) {
-          setBlocked(true);
-        } else {
-          spoken = true;
-        }
-      }, 2200);
+      void ensureVoicesReady().then(() => {
+        if (spoken) return;
+        speak();
+        checkId = setTimeout(() => {
+          if (!ttsStartedRef.current) {
+            // Retry once — some browsers need a second nudge after voices load.
+            speak();
+            setTimeout(() => {
+              if (!ttsStartedRef.current) setBlocked(true);
+              else spoken = true;
+            }, 1200);
+          } else {
+            spoken = true;
+          }
+        }, 2200);
 
-      setTimeout(() => {
-        if (!spoken) {
-          window.addEventListener("pointerdown", trigger);
-          window.addEventListener("keydown", trigger);
-          window.addEventListener("touchstart", trigger);
-          window.addEventListener("scroll", trigger);
-        }
-      }, 500);
+        setTimeout(() => {
+          if (!spoken) {
+            window.addEventListener("pointerdown", trigger);
+            window.addEventListener("keydown", trigger);
+            window.addEventListener("touchstart", trigger);
+            window.addEventListener("scroll", trigger);
+          }
+        }, 500);
+      });
     }, 300);
 
     return () => {
