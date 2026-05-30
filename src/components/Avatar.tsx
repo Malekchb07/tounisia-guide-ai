@@ -136,58 +136,76 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }
   };
 
-  const doSpeak = () => {
-    if (typeof window === "undefined" || !text) return;
+  const doSpeak = (overrideText?: string, overrideLang?: string) => {
+    const speakText = (overrideText ?? text ?? "").trim();
+    if (typeof window === "undefined" || !speakText) return;
     ttsStartedRef.current = false;
     if (!("speechSynthesis" in window)) {
       setBlocked(true);
       return;
     }
     const synth = window.speechSynthesis;
+    // Hard reset: cancel any queued/in-flight utterance before creating a new one.
     try {
       synth.cancel();
     } catch {
       /* Speech synthesis may be unavailable on some browsers. */
     }
+    // Detach handlers from the previous utterance so late callbacks don't leak.
+    if (utteranceRef.current) {
+      const prev = utteranceRef.current;
+      prev.onstart = null;
+      prev.onend = null;
+      prev.onerror = null;
+      prev.onboundary = null;
+      utteranceRef.current = null;
+    }
+    stopLipsync();
+    setSpeaking(false);
+    speakingRef.current = false;
     try {
       synth.resume();
     } catch {
       /* Speech synthesis may be unavailable on some browsers. */
     }
-    const u = new SpeechSynthesisUtterance(text);
-    const bcp = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
+    const u = new SpeechSynthesisUtterance(speakText);
+    const targetLang = overrideLang ?? lang;
+    const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
     const v = pickSpeechVoice(bcp);
     if (v) u.voice = v;
     u.lang = bcp;
     u.rate = 0.98;
     u.pitch = 1.05;
-    const estimated = estimateTtsDuration(text, u.rate);
+    const estimated = estimateTtsDuration(speakText, u.rate);
     let started = false;
     let actualStart = 0;
     u.onstart = () => {
+      if (utteranceRef.current !== u) return;
       started = true;
       ttsStartedRef.current = true;
       actualStart = performance.now();
       setBlocked(false);
       setSpeaking(true);
       speakingRef.current = true;
-      startLipsync(text, estimated);
+      startLipsync(speakText, estimated);
     };
-    // Word boundary → re-anchor lipsync to the upcoming word for tighter sync
     u.onboundary = (ev: SpeechSynthesisEvent) => {
+      if (utteranceRef.current !== u) return;
       if (ev.name && ev.name !== "word") return;
-      const remainingText = text.slice(ev.charIndex || 0);
+      const remainingText = speakText.slice(ev.charIndex || 0);
       if (!remainingText) return;
       const elapsed = performance.now() - actualStart;
       const remaining = Math.max(300, estimated - elapsed);
       startLipsync(remainingText, remaining);
     };
     u.onend = () => {
+      if (utteranceRef.current !== u) return;
       setSpeaking(false);
       speakingRef.current = false;
       stopLipsync();
     };
     u.onerror = () => {
+      if (utteranceRef.current !== u) return;
       setSpeaking(false);
       speakingRef.current = false;
       stopLipsync();
@@ -199,8 +217,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     } catch {
       setBlocked(true);
     }
-    // If TTS never starts, expose retry instead of masking the issue with a tone.
     setTimeout(() => {
+      if (utteranceRef.current !== u) return;
       if (!started) setBlocked(true);
     }, 1500);
   };
