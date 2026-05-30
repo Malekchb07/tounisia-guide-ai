@@ -13,10 +13,39 @@ function pickVoice(lang: Lang): SpeechSynthesisVoice | undefined {
   if (typeof window === "undefined") return undefined;
   const voices = window.speechSynthesis?.getVoices?.() ?? [];
   const target = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
+  const short = target.slice(0, 2).toLowerCase();
   return (
-    voices.find((v) => v.lang === target) ||
-    voices.find((v) => v.lang.startsWith(target.slice(0, 2)))
+    voices.find((v) => v.lang.toLowerCase() === target.toLowerCase()) ||
+    voices.find((v) => v.lang.toLowerCase().startsWith(short)) ||
+    voices.find((v) => v.lang.toLowerCase().includes(short))
   );
+}
+
+// Resolves once the browser has loaded its voice list (or after a short timeout).
+function ensureVoicesReady(timeoutMs = 1200): Promise<void> {
+  if (typeof window === "undefined" || !("speechSynthesis" in window))
+    return Promise.resolve();
+  const synth = window.speechSynthesis;
+  if ((synth.getVoices?.() ?? []).length > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try {
+        synth.removeEventListener?.("voiceschanged", finish);
+      } catch {
+        /* noop */
+      }
+      resolve();
+    };
+    try {
+      synth.addEventListener?.("voiceschanged", finish);
+    } catch {
+      /* noop */
+    }
+    setTimeout(finish, timeoutMs);
+  });
 }
 
 // Rough TTS duration estimate (ms) based on chars + rate.
@@ -270,23 +299,31 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     };
 
     const id = setTimeout(() => {
-      speak();
-      checkId = setTimeout(() => {
-        if (!ttsStartedRef.current) {
-          setBlocked(true);
-        } else {
-          spoken = true;
-        }
-      }, 2200);
+      void ensureVoicesReady().then(() => {
+        if (spoken) return;
+        speak();
+        checkId = setTimeout(() => {
+          if (!ttsStartedRef.current) {
+            // Retry once — some browsers need a second nudge after voices load.
+            speak();
+            setTimeout(() => {
+              if (!ttsStartedRef.current) setBlocked(true);
+              else spoken = true;
+            }, 1200);
+          } else {
+            spoken = true;
+          }
+        }, 2200);
 
-      setTimeout(() => {
-        if (!spoken) {
-          window.addEventListener("pointerdown", trigger);
-          window.addEventListener("keydown", trigger);
-          window.addEventListener("touchstart", trigger);
-          window.addEventListener("scroll", trigger);
-        }
-      }, 500);
+        setTimeout(() => {
+          if (!spoken) {
+            window.addEventListener("pointerdown", trigger);
+            window.addEventListener("keydown", trigger);
+            window.addEventListener("touchstart", trigger);
+            window.addEventListener("scroll", trigger);
+          }
+        }, 500);
+      });
     }, 300);
 
     return () => {
