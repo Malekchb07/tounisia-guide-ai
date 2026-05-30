@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
+import { installSpeechWarmupListeners, preloadSpeechVoices } from "@/lib/speech";
 import { Toaster } from "@/components/ui/sonner";
 import { TopBar, BottomNav } from "@/components/Chrome";
 
@@ -21,7 +22,12 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <p className="mt-4 text-muted-foreground">This place doesn't exist on our map.</p>
-        <Link to="/" className="mt-6 inline-flex rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground">Home</Link>
+        <Link
+          to="/"
+          className="mt-6 inline-flex rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground"
+        >
+          Home
+        </Link>
       </div>
     </div>
   );
@@ -39,7 +45,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <h1 className="font-display text-xl font-semibold">Something went wrong</h1>
         <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
         <button
-          onClick={() => { router.invalidate(); reset(); }}
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
           className="mt-6 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground"
         >
           Try again
@@ -56,9 +65,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#c4654a" },
       { title: "TourGuide AI — Djerba & Medenine" },
-      { name: "description", content: "Multilingual mobile guide to Djerba and Medenine — monuments, museums, beaches, hotels and restaurants, with a friendly AI guide." },
+      {
+        name: "description",
+        content:
+          "Multilingual mobile guide to Djerba and Medenine — monuments, museums, beaches, hotels and restaurants, with a friendly AI guide.",
+      },
       { property: "og:title", content: "TourGuide AI — Djerba & Medenine" },
-      { property: "og:description", content: "Discover Djerba and Medenine with an AI tourist guide." },
+      {
+        property: "og:description",
+        content: "Discover Djerba and Medenine with an AI tourist guide.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -66,7 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -78,7 +97,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <head><HeadContent /></head>
+      <head>
+        <HeadContent />
+      </head>
       <body>
         {children}
         <Scripts />
@@ -89,6 +110,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    void preloadSpeechVoices();
+    return installSpeechWarmupListeners();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
