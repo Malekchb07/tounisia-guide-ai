@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES, type Lang } from "@/lib/i18n";
+import { pickSpeechVoice, preloadSpeechVoices } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
@@ -8,45 +9,6 @@ type Props = {
   size?: "sm" | "md" | "lg";
   showControls?: boolean;
 };
-
-function pickVoice(lang: Lang): SpeechSynthesisVoice | undefined {
-  if (typeof window === "undefined") return undefined;
-  const voices = window.speechSynthesis?.getVoices?.() ?? [];
-  const target = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
-  const short = target.slice(0, 2).toLowerCase();
-  return (
-    voices.find((v) => v.lang.toLowerCase() === target.toLowerCase()) ||
-    voices.find((v) => v.lang.toLowerCase().startsWith(short)) ||
-    voices.find((v) => v.lang.toLowerCase().includes(short))
-  );
-}
-
-// Resolves once the browser has loaded its voice list (or after a short timeout).
-function ensureVoicesReady(timeoutMs = 1200): Promise<void> {
-  if (typeof window === "undefined" || !("speechSynthesis" in window))
-    return Promise.resolve();
-  const synth = window.speechSynthesis;
-  if ((synth.getVoices?.() ?? []).length > 0) return Promise.resolve();
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      try {
-        synth.removeEventListener?.("voiceschanged", finish);
-      } catch {
-        /* noop */
-      }
-      resolve();
-    };
-    try {
-      synth.addEventListener?.("voiceschanged", finish);
-    } catch {
-      /* noop */
-    }
-    setTimeout(finish, timeoutMs);
-  });
-}
 
 // Rough TTS duration estimate (ms) based on chars + rate.
 // ~14 chars/second at rate 1.0 is a decent average across languages.
