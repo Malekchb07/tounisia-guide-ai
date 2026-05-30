@@ -36,7 +36,8 @@ function visemeFor(ch: string): { y: number; x: number } {
   if ("mbp".includes(c)) return { y: 0.05, x: 0.75 };
   if ("fv".includes(c)) return { y: 0.2, x: 0.8 };
   if ("lnrtdszc".includes(c)) return { y: 0.5, x: 0.85 };
-  if (c === " " || c === "," || c === "." || c === ";" || c === "!" || c === "?") return { y: 0.08, x: 0.7 };
+  if (c === " " || c === "," || c === "." || c === ";" || c === "!" || c === "?")
+    return { y: 0.08, x: 0.7 };
   return { y: 0.55, x: 0.85 };
 }
 
@@ -48,10 +49,13 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   const [mouth, setMouth] = useState<{ y: number; x: number }>({ y: 0.1, x: 0.7 });
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speakingRef = useRef(false);
+  const ttsStartedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const lipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { speakingRef.current = speaking; }, [speaking]);
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
 
   const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
 
@@ -105,9 +109,16 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const playBeep = () => {
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
       const ctx = new Ctx();
+      try {
+        void ctx.resume();
+      } catch {
+        /* AudioContext resume can fail before user interaction. */
+      }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -116,12 +127,18 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
       gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
       osc.connect(gain).connect(ctx.destination);
+      setBlocked(false);
       setSpeaking(true);
       speakingRef.current = true;
       startLipsync(text || "ah oh ah", 1000);
       osc.start();
       osc.stop(ctx.currentTime + 1.05);
-      osc.onended = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); ctx.close(); };
+      osc.onended = () => {
+        setSpeaking(false);
+        speakingRef.current = false;
+        stopLipsync();
+        ctx.close();
+      };
     } catch {
       setSpeaking(false);
       stopLipsync();
@@ -130,10 +147,22 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const doSpeak = () => {
     if (typeof window === "undefined" || !text) return;
-    if (!("speechSynthesis" in window)) { playBeep(); return; }
+    ttsStartedRef.current = false;
+    if (!("speechSynthesis" in window)) {
+      playBeep();
+      return;
+    }
     const synth = window.speechSynthesis;
-    try { synth.cancel(); } catch {}
-    try { synth.resume(); } catch {}
+    try {
+      synth.cancel();
+    } catch {
+      /* Speech synthesis may be unavailable on some browsers. */
+    }
+    try {
+      synth.resume();
+    } catch {
+      /* Speech synthesis may be unavailable on some browsers. */
+    }
     const u = new SpeechSynthesisUtterance(text);
     const bcp = LANGUAGES.find((l) => l.code === lang)?.bcp47 ?? "en-US";
     const v = pickVoice(lang);
@@ -146,7 +175,9 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     let actualStart = 0;
     u.onstart = () => {
       started = true;
+      ttsStartedRef.current = true;
       actualStart = performance.now();
+      setBlocked(false);
       setSpeaking(true);
       speakingRef.current = true;
       startLipsync(text, estimated);
@@ -160,40 +191,52 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       const remaining = Math.max(300, estimated - elapsed);
       startLipsync(remainingText, remaining);
     };
-    u.onend = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); };
-    u.onerror = () => { setSpeaking(false); speakingRef.current = false; stopLipsync(); if (!started) playBeep(); };
+    u.onend = () => {
+      setSpeaking(false);
+      speakingRef.current = false;
+      stopLipsync();
+    };
+    u.onerror = () => {
+      setSpeaking(false);
+      speakingRef.current = false;
+      stopLipsync();
+      if (!started) playBeep();
+    };
     utteranceRef.current = u;
-    setTimeout(() => synth.speak(u), 60);
+    try {
+      synth.speak(u);
+    } catch {
+      playBeep();
+    }
     // Fallback to beep if TTS never starts (mobile autoplay block / missing voices)
-    setTimeout(() => { if (!started) playBeep(); }, 1500);
+    setTimeout(() => {
+      if (!started) playBeep();
+    }, 1500);
   };
 
   const speak = () => {
     setBlocked(false);
     if (typeof window === "undefined") return;
-    if (!("speechSynthesis" in window)) { doSpeak(); return; }
-    const synth = window.speechSynthesis;
-    if (synth.getVoices().length === 0) {
-      const handler = () => {
-        synth.removeEventListener("voiceschanged", handler);
-        doSpeak();
-      };
-      synth.addEventListener("voiceschanged", handler);
-      synth.getVoices();
-      setTimeout(doSpeak, 600);
-    } else {
-      doSpeak();
-    }
+    // Speak immediately so manual clicks keep the browser's audio permission gesture.
+    // If voices are still loading, the browser will use the best default for `u.lang`.
+    doSpeak();
   };
 
   const retrySpeak = () => {
     setBlocked(false);
     speak();
+    setTimeout(() => {
+      if (!ttsStartedRef.current) setBlocked(true);
+    }, 1800);
   };
 
   const stop = () => {
     if (typeof window !== "undefined") {
-      try { window.speechSynthesis?.cancel(); } catch {}
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        /* Ignore unsupported speech cancellation. */
+      }
     }
     setSpeaking(false);
     speakingRef.current = false;
@@ -207,9 +250,15 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
     const trigger = () => {
       if (spoken) return;
-      spoken = true;
       setBlocked(false);
       doSpeak();
+      setTimeout(() => {
+        if (ttsStartedRef.current) {
+          spoken = true;
+        } else {
+          setBlocked(true);
+        }
+      }, 700);
       cleanup();
     };
 
@@ -223,7 +272,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     const id = setTimeout(() => {
       speak();
       checkId = setTimeout(() => {
-        if (!speakingRef.current) {
+        if (!ttsStartedRef.current) {
           setBlocked(true);
         } else {
           spoken = true;
@@ -252,7 +301,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   useEffect(() => () => stop(), []);
 
   const mouthRy = 1.5 + mouth.y * 7.5; // 1.5..9
-  const mouthRx = 7 + mouth.x * 6;     // 7..13
+  const mouthRx = 7 + mouth.x * 6; // 7..13
 
   return (
     <div className="flex flex-col items-center gap-3">
@@ -274,9 +323,16 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
             </linearGradient>
           </defs>
           <circle cx="100" cy="100" r="96" fill="url(#bg)" />
-          <path d="M40 110 C40 60, 160 60, 160 110 L160 150 C160 175, 130 190, 100 190 C70 190, 40 175, 40 150 Z" fill="url(#scarf)" />
+          <path
+            d="M40 110 C40 60, 160 60, 160 110 L160 150 C160 175, 130 190, 100 190 C70 190, 40 175, 40 150 Z"
+            fill="url(#scarf)"
+          />
           <ellipse cx="100" cy="115" rx="44" ry="50" fill="url(#skin)" />
-          <path d="M60 90 Q100 75 140 90 L140 100 Q100 88 60 100 Z" fill="oklch(0.27 0.04 145)" opacity="0.6" />
+          <path
+            d="M60 90 Q100 75 140 90 L140 100 Q100 88 60 100 Z"
+            fill="oklch(0.27 0.04 145)"
+            opacity="0.6"
+          />
           <g>
             <ellipse cx="84" cy="112" rx="4" ry={speaking ? 4 : 5} fill="#2b1d12" />
             <ellipse cx="116" cy="112" rx="4" ry={speaking ? 4 : 5} fill="#2b1d12" />
@@ -295,7 +351,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
             />
             {/* Inner mouth shadow for depth when wide open */}
             {speaking && mouth.y > 0.4 && (
-              <ellipse cx="100" cy={148 + mouthRy * 0.2} rx={mouthRx * 0.6} ry={mouthRy * 0.55} fill="#3a0f08" opacity={0.6} />
+              <ellipse
+                cx="100"
+                cy={148 + mouthRy * 0.2}
+                rx={mouthRx * 0.6}
+                ry={mouthRy * 0.55}
+                fill="#3a0f08"
+                opacity={0.6}
+              />
             )}
           </g>
           <circle cx="56" cy="130" r="3" fill="oklch(0.82 0.13 84)" />
