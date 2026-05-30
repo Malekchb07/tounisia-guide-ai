@@ -31,13 +31,12 @@ function VoiceTestPage() {
   const animationFrameRef = useRef<number>(0);
   const chunksRef = useRef<Blob[]>([]);
 
-  // Check speaker support on mount
+  // Check speaker support on mount — assume available unless we prove otherwise
   useEffect(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      setSpeakerReady(true);
-    } else {
-      setSpeakerReady(false);
-    }
+    if (typeof window === "undefined") return;
+    const hasTTS = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined";
+    const hasAudio = typeof window.Audio !== "undefined" || typeof window.AudioContext !== "undefined";
+    setSpeakerReady(hasTTS || hasAudio);
   }, []);
 
   // Check microphone permission status
