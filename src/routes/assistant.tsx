@@ -10,7 +10,12 @@ export const Route = createFileRoute("/assistant")({
   head: () => ({
     meta: [
       { title: "AI Guide — TourGuide AI" },
-      { name: "description", content: "Ask Yasmine, your multilingual AI tourist guide." },
+      { name: "description", content: "Chat with Yasmine, your multilingual AI tourist guide for Djerba and Medenine. Ask about monuments, museums, food, beaches and local culture." },
+      { property: "og:title", content: "AI Guide — TourGuide AI" },
+      { property: "og:description", content: "Chat with Yasmine, the multilingual AI tourist guide for Djerba and Medenine." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/assistant" },
     ],
   }),
   component: AssistantPage,
@@ -47,6 +52,7 @@ function AssistantPage() {
 
   return (
     <div className="mx-auto max-w-md px-5 py-5">
+      <h1 className="sr-only">AI Tourist Guide for Djerba &amp; Medenine</h1>
       <div className="rounded-3xl bg-sunset p-5 text-primary-foreground shadow-warm">
         <div className="flex flex-col items-center text-center">
           <Avatar text={latest} autoSpeak={!!latest} size="md" showControls />
@@ -74,6 +80,7 @@ function AssistantPage() {
         <button
           type="submit"
           disabled={busy || !q.trim()}
+          aria-label="Send question"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"
         >
           <Send className="h-4 w-4" />

@@ -7,10 +7,13 @@ import { Map, QrCode, Sparkles, ArrowRight, Mic } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "TourGuide AI — Discover Djerba" },
-      { name: "description", content: "Multilingual AI tourism guide for Djerba and Medenine: monuments, museums, beaches, restaurants and more." },
-      { property: "og:title", content: "TourGuide AI — Discover Djerba" },
-      { property: "og:description", content: "Multilingual AI tourism guide for Djerba and Medenine." },
+      { title: "TourGuide AI — Discover Djerba & Medenine" },
+      { name: "description", content: "Your pocket multilingual guide to Djerba and Medenine: scan QR codes at monuments and museums, browse beaches, hotels and restaurants on the map, and chat with an AI guide." },
+      { property: "og:title", content: "TourGuide AI — Discover Djerba & Medenine" },
+      { property: "og:description", content: "Your pocket multilingual guide to Djerba and Medenine — QR-coded monuments, an interactive map, and a friendly AI tourist guide." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/" },
     ],
   }),
   component: Welcome,
@@ -23,7 +26,7 @@ function Welcome() {
       <section className="relative overflow-hidden rounded-3xl bg-sunset p-6 text-primary-foreground shadow-warm">
         <div className="relative z-10 flex flex-col items-center text-center">
           <Avatar text={t("intro")} autoSpeak size="lg" showControls />
-          <h1 className="mt-4 font-display text-3xl font-bold leading-tight">{t("appName")}</h1>
+          <h1 className="mt-4 font-display text-3xl font-bold leading-tight">{t("appName")} — Your pocket guide to Djerba &amp; Medenine</h1>
           <p className="mt-1 text-sm opacity-95">{t("tagline")}</p>
         </div>
         <div className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-accent/40 blur-2xl" />

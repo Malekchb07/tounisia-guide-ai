@@ -1,0 +1,15 @@
+# TourGuide AI
+
+> Multilingual mobile tourism guide for Djerba and Medenine, Tunisia. Discover monuments, museums, beaches, hotels and restaurants with a friendly AI guide, QR scanning, and an interactive map.
+
+## Pages
+
+- [Home](/): Welcome, language selection, and quick access to the map, QR scanner and AI guide.
+- [Interactive Map](/map): Browse tourist places across Djerba and Medenine by category.
+- [Scan QR](/scan): Scan a location QR code to open its guide.
+- [AI Guide](/assistant): Ask Yasmine, the multilingual AI tourist guide, anything about the region.
+- [Voice Test](/voice-test): Test your microphone and speaker before using the AI guide.
+
+## Optional
+
+- [Sitemap](/sitemap.xml): Full list of indexable URLs.

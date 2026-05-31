@@ -9,8 +9,13 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "Admin — TourGuide AI" },
-      { name: "description", content: "Manage tourism locations." },
+      { name: "description", content: "Internal admin console to manage tourism locations, descriptions and media for the TourGuide AI app." },
+      { property: "og:title", content: "Admin — TourGuide AI" },
+      { property: "og:description", content: "Internal admin console to manage tourism locations for TourGuide AI." },
       { name: "robots", content: "noindex" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/admin" },
     ],
   }),
   component: AdminPage,
