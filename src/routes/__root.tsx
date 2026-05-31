@@ -68,19 +68,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Multilingual mobile guide to Djerba and Medenine — monuments, museums, beaches, hotels and restaurants, with a friendly AI guide.",
+          "TourGuide AI is a multilingual mobile tourism app for Djerba and Medenine, featuring QR-coded interactive guides, an AI guide, and an interactive map of monuments, museums, beaches, hotels and restaurants.",
       },
       { property: "og:title", content: "TourGuide AI — Djerba & Medenine" },
       {
         property: "og:description",
-        content: "Discover Djerba and Medenine with an AI tourist guide.",
+        content:
+          "Discover Djerba and Medenine with an AI tourist guide: QR-coded monuments, museums, beaches, hotels and restaurants in your language.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "TourGuide AI — Djerba & Medenine" },
-      { name: "description", content: "TourGuide AI is a mobile tourism app that uses QR codes to unlock interactive guides for attractions." },
-      { property: "og:description", content: "TourGuide AI is a mobile tourism app that uses QR codes to unlock interactive guides for attractions." },
-      { name: "twitter:description", content: "TourGuide AI is a mobile tourism app that uses QR codes to unlock interactive guides for attractions." },
+      {
+        name: "twitter:description",
+        content:
+          "Discover Djerba and Medenine with an AI tourist guide: QR-coded monuments, museums, beaches, hotels and restaurants in your language.",
+      },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/7PPnitc1ljaAsCFoJXNXIsDawrD3/social-images/social-1780243407231-app_tourist.webp" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/7PPnitc1ljaAsCFoJXNXIsDawrD3/social-images/social-1780243407231-app_tourist.webp" },
     ],
