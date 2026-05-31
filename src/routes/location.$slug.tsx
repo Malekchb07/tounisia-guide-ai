@@ -9,12 +9,22 @@ import { useI18n } from "@/lib/i18n";
 import { ArrowLeft, Clock, MapPin, Send, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/location/$slug")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `${params.slug.replace(/-/g, " ")} — TourGuide AI` },
-      { name: "description", content: "Discover this place with TourGuide AI." },
-    ],
-  }),
+  head: ({ params }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const title = `${name} — TourGuide AI`;
+    const description = `Discover ${name} in Djerba & Medenine: history, opening hours, nearby places and a multilingual AI guide to answer your questions on the go.`;
+    const url = `https://tounisia-guide-ai.lovable.app/location/${params.slug}`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "article" },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: LocationPage,
 });
 
@@ -165,6 +175,7 @@ function LocationPage() {
             <button
               type="submit"
               disabled={busy || !q.trim()}
+              aria-label="Send question"
               className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
