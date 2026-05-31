@@ -9,8 +9,13 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/map")({
   head: () => ({
     meta: [
-      { title: "Map — TourGuide AI" },
-      { name: "description", content: "Interactive map of Djerba and Medenine tourist places." },
+      { title: "Interactive Map — TourGuide AI" },
+      { name: "description", content: "Interactive map of Djerba and Medenine: filter monuments, museums, beaches, hotels and restaurants, and open each place's guide." },
+      { property: "og:title", content: "Interactive Map — TourGuide AI" },
+      { property: "og:description", content: "Browse tourist places across Djerba and Medenine on an interactive, filterable map." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/map" },
     ],
   }),
   component: MapPage,

@@ -7,7 +7,12 @@ export const Route = createFileRoute("/scan")({
   head: () => ({
     meta: [
       { title: "Scan QR — TourGuide AI" },
-      { name: "description", content: "Scan a location QR code to open its guide." },
+      { name: "description", content: "Scan a location QR code at any Djerba or Medenine landmark to instantly open its multilingual interactive guide." },
+      { property: "og:title", content: "Scan QR — TourGuide AI" },
+      { property: "og:description", content: "Scan a location QR code to open its interactive multilingual guide." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/scan" },
     ],
   }),
   component: ScanPage,

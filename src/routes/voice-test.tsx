@@ -9,7 +9,12 @@ export const Route = createFileRoute("/voice-test")({
   head: () => ({
     meta: [
       { title: "Voice Test — TourGuide AI" },
-      { name: "description", content: "Test your microphone and speaker before using the AI guide." },
+      { name: "description", content: "Test your microphone and speaker before chatting with the multilingual AI tourist guide for Djerba and Medenine." },
+      { property: "og:title", content: "Voice Test — TourGuide AI" },
+      { property: "og:description", content: "Check that your microphone and speaker work before using the AI guide." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/voice-test" },
     ],
   }),
   component: VoiceTestPage,
@@ -221,6 +226,7 @@ function VoiceTestPage() {
       <header className="mb-6 flex items-center gap-3">
         <Link
           to="/"
+          aria-label="Back to home"
           className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-card shadow-soft transition hover:bg-secondary"
         >
           <ArrowLeft className="h-4 w-4" />
