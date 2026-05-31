@@ -276,13 +276,20 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     let cancelled = false;
     let checkId: ReturnType<typeof setTimeout> | undefined;
     let retryId: ReturnType<typeof setTimeout> | undefined;
-    let listenersId: ReturnType<typeof setTimeout> | undefined;
+    const cleanup = () => {
+      window.removeEventListener("pointerdown", trigger);
+      window.removeEventListener("keydown", trigger);
+      window.removeEventListener("touchstart", trigger);
+      window.removeEventListener("scroll", trigger);
+    };
 
     const trigger = () => {
       if (spoken || cancelled) return;
       console.info("[Avatar] autoSpeak user-gesture trigger", { text: currentText.slice(0, 60), lang: currentLang });
       setBlocked(false);
-      doSpeak(currentText, currentLang);
+      const primed = createPrimedUtterance("autoSpeak-gesture");
+      warmUpSpeechSynthesis();
+      doSpeak(currentText, currentLang, primed);
       setTimeout(() => {
         if (cancelled) return;
         if (ttsStartedRef.current) {
@@ -296,12 +303,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       cleanup();
     };
 
-    const cleanup = () => {
-      window.removeEventListener("pointerdown", trigger);
-      window.removeEventListener("keydown", trigger);
-      window.removeEventListener("touchstart", trigger);
-      window.removeEventListener("scroll", trigger);
-    };
+    console.info("[Avatar] autoSpeak attaching immediate gesture listeners");
+    window.addEventListener("pointerdown", trigger);
+    window.addEventListener("keydown", trigger);
+    window.addEventListener("touchstart", trigger);
+    window.addEventListener("scroll", trigger);
 
     const id = setTimeout(() => {
       void preloadSpeechVoices().then(() => {
@@ -328,15 +334,6 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
             console.info("[Avatar] autoSpeak first attempt succeeded");
           }
         }, 2200);
-
-        listenersId = setTimeout(() => {
-          if (cancelled || spoken) return;
-          console.info("[Avatar] autoSpeak attaching gesture listeners");
-          window.addEventListener("pointerdown", trigger);
-          window.addEventListener("keydown", trigger);
-          window.addEventListener("touchstart", trigger);
-          window.addEventListener("scroll", trigger);
-        }, 500);
       });
     }, 300);
 
@@ -346,7 +343,6 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       clearTimeout(id);
       if (checkId) clearTimeout(checkId);
       if (retryId) clearTimeout(retryId);
-      if (listenersId) clearTimeout(listenersId);
       cleanup();
       stop();
     };
