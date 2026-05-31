@@ -274,16 +274,21 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   };
 
   useEffect(() => {
-    if (!autoSpeak || !text) return;
+    if (!autoSpeak || !text) {
+      console.info("[Avatar] autoSpeak effect skipped", { autoSpeak, hasText: !!text });
+      return;
+    }
     // Snapshot current text/lang so async callbacks always use the latest values
     // that triggered this effect (avoids stale closure on rapid route/lang changes).
     const currentText = text;
     const currentLang = lang;
+    console.info("[Avatar] autoSpeak effect RUN", { text: currentText.slice(0, 60), lang: currentLang });
 
     // Immediately cancel any in-flight speech from a previous route/lang.
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
+        console.info("[Avatar] autoSpeak cancelled previous speech");
       } catch {
         /* ignore */
       }
@@ -301,12 +306,18 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
     const trigger = () => {
       if (spoken || cancelled) return;
+      console.info("[Avatar] autoSpeak user-gesture trigger", { text: currentText.slice(0, 60), lang: currentLang });
       setBlocked(false);
       doSpeak(currentText, currentLang);
       setTimeout(() => {
         if (cancelled) return;
-        if (ttsStartedRef.current) spoken = true;
-        else setBlocked(true);
+        if (ttsStartedRef.current) {
+          spoken = true;
+          console.info("[Avatar] autoSpeak gesture-trigger succeeded");
+        } else {
+          setBlocked(true);
+          console.warn("[Avatar] autoSpeak gesture-trigger failed — still blocked");
+        }
       }, 700);
       cleanup();
     };
@@ -321,23 +332,32 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     const id = setTimeout(() => {
       void preloadSpeechVoices().then(() => {
         if (cancelled || spoken) return;
+        console.info("[Avatar] autoSpeak voices preloaded — calling doSpeak", { text: currentText.slice(0, 60), lang: currentLang });
         doSpeak(currentText, currentLang);
         checkId = setTimeout(() => {
           if (cancelled) return;
           if (!ttsStartedRef.current) {
+            console.warn("[Avatar] autoSpeak first attempt failed, retrying doSpeak", { text: currentText.slice(0, 60), lang: currentLang });
             doSpeak(currentText, currentLang);
             retryId = setTimeout(() => {
               if (cancelled) return;
-              if (!ttsStartedRef.current) setBlocked(true);
-              else spoken = true;
+              if (!ttsStartedRef.current) {
+                console.warn("[Avatar] autoSpeak retry also failed — showing blocked", { text: currentText.slice(0, 60), lang: currentLang });
+                setBlocked(true);
+              } else {
+                spoken = true;
+                console.info("[Avatar] autoSpeak retry succeeded");
+              }
             }, 1200);
           } else {
             spoken = true;
+            console.info("[Avatar] autoSpeak first attempt succeeded");
           }
         }, 2200);
 
         listenersId = setTimeout(() => {
           if (cancelled || spoken) return;
+          console.info("[Avatar] autoSpeak attaching gesture listeners");
           window.addEventListener("pointerdown", trigger);
           window.addEventListener("keydown", trigger);
           window.addEventListener("touchstart", trigger);
@@ -347,6 +367,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }, 300);
 
     return () => {
+      console.info("[Avatar] autoSpeak CLEANUP", { text: currentText.slice(0, 60), lang: currentLang });
       cancelled = true;
       clearTimeout(id);
       if (checkId) clearTimeout(checkId);
