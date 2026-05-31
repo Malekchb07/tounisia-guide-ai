@@ -127,20 +127,20 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       // Fetch as blob with credentials so preview-auth cookies are sent and
       // a 302→HTML redirect surfaces as a real error instead of an
       // "unsupported source" failure in <audio>.
-      const res = await fetch(`/api/public/tts?${params.toString()}`, {
+      const response = await fetch(`/api/public/tts?${params.toString()}`, {
         credentials: "include",
         redirect: "follow",
       });
-      const ct = res.headers.get("content-type") ?? "";
-      if (!res.ok || !ct.startsWith("audio/")) {
+      const ct = response.headers.get("content-type") ?? "";
+      if (!response.ok || !ct.startsWith("audio/")) {
         console.warn("[Avatar] remote TTS endpoint did not return audio", {
-          status: res.status,
+          status: response.status,
           contentType: ct,
         });
-        setBlocked(true);
+        doSpeak(speakText, targetLang, null, false);
         return;
       }
-      const blob = await res.blob();
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
