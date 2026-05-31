@@ -77,6 +77,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "TourGuide AI — Djerba & Medenine" },
+      { name: "description", content: "TourGuide AI is a mobile tourism app that uses QR codes to unlock interactive guides for attractions." },
+      { property: "og:description", content: "TourGuide AI is a mobile tourism app that uses QR codes to unlock interactive guides for attractions." },
+      { name: "twitter:description", content: "TourGuide AI is a mobile tourism app that uses QR codes to unlock interactive guides for attractions." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/7PPnitc1ljaAsCFoJXNXIsDawrD3/social-images/social-1780243407231-app_tourist.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/7PPnitc1ljaAsCFoJXNXIsDawrD3/social-images/social-1780243407231-app_tourist.webp" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
