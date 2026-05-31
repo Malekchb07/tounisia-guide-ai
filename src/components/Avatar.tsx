@@ -251,6 +251,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   };
 
   const retrySpeak = () => {
+    console.info("[Avatar] retrySpeak clicked");
     setBlocked(false);
     speak();
     setTimeout(() => {
@@ -259,6 +260,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   };
 
   const stop = () => {
+    console.info("[Avatar] stop() called");
     if (typeof window !== "undefined") {
       try {
         window.speechSynthesis?.cancel();
