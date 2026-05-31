@@ -124,7 +124,25 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       audioRef.current?.pause();
       audioRef.current = null;
       const params = new URLSearchParams({ text: speakText.slice(0, 240), lang: bcp.slice(0, 2) });
-      const audio = new Audio(`/api/public/tts?${params.toString()}`);
+      // Fetch as blob with credentials so preview-auth cookies are sent and
+      // a 302→HTML redirect surfaces as a real error instead of an
+      // "unsupported source" failure in <audio>.
+      const res = await fetch(`/api/public/tts?${params.toString()}`, {
+        credentials: "include",
+        redirect: "follow",
+      });
+      const ct = res.headers.get("content-type") ?? "";
+      if (!res.ok || !ct.startsWith("audio/")) {
+        console.warn("[Avatar] remote TTS endpoint did not return audio", {
+          status: res.status,
+          contentType: ct,
+        });
+        setBlocked(true);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
       audioRef.current = audio;
       audio.onplay = () => {
         ttsStartedRef.current = true;
@@ -138,6 +156,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
         setSpeaking(false);
         speakingRef.current = false;
         stopLipsync();
+        URL.revokeObjectURL(url);
         console.info("[Avatar] remote TTS onended", { text: speakText.slice(0, 60), lang: bcp });
       };
       audio.onerror = () => {
@@ -145,6 +164,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
         speakingRef.current = false;
         stopLipsync();
         setBlocked(true);
+        URL.revokeObjectURL(url);
         console.warn("[Avatar] remote TTS failed", { text: speakText.slice(0, 60), lang: bcp });
       };
       await audio.play();
