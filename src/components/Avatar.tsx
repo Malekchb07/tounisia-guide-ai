@@ -108,6 +108,43 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     return u;
   };
 
+  const speakWithRemoteTts = async (speakText: string, targetLang: string) => {
+    const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
+    console.info("[Avatar] remote TTS fallback requested", { text: speakText.slice(0, 60), lang: bcp });
+    try {
+      audioRef.current?.pause();
+      audioRef.current = null;
+      const params = new URLSearchParams({ ie: "UTF-8", client: "tw-ob", q: speakText, tl: bcp.slice(0, 2) });
+      const audio = new Audio(`https://translate.google.com/translate_tts?${params.toString()}`);
+      audioRef.current = audio;
+      audio.onplay = () => {
+        ttsStartedRef.current = true;
+        setBlocked(false);
+        setSpeaking(true);
+        speakingRef.current = true;
+        startLipsync(speakText, estimateTtsDuration(speakText));
+        console.info("[Avatar] remote TTS onplay", { text: speakText.slice(0, 60), lang: bcp });
+      };
+      audio.onended = () => {
+        setSpeaking(false);
+        speakingRef.current = false;
+        stopLipsync();
+        console.info("[Avatar] remote TTS onended", { text: speakText.slice(0, 60), lang: bcp });
+      };
+      audio.onerror = () => {
+        setSpeaking(false);
+        speakingRef.current = false;
+        stopLipsync();
+        setBlocked(true);
+        console.warn("[Avatar] remote TTS failed", { text: speakText.slice(0, 60), lang: bcp });
+      };
+      await audio.play();
+    } catch (err) {
+      console.warn("[Avatar] remote TTS play blocked or failed", err);
+      setBlocked(true);
+    }
+  };
+
   const doSpeak = (overrideText?: string, overrideLang?: string, primedUtterance?: SpeechSynthesisUtterance | null) => {
     const speakText = (overrideText ?? text ?? "").trim();
     const targetLang = overrideLang ?? lang;
