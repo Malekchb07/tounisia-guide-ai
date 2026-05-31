@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES } from "@/lib/i18n";
-import { pickSpeechVoice, preloadSpeechVoices, warmUpSpeechSynthesis } from "@/lib/speech";
+import { getSpeechVoices, pickSpeechVoice, preloadSpeechVoices, warmUpSpeechSynthesis } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
@@ -40,6 +40,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   const [mouth, setMouth] = useState<{ y: number; x: number }>({ y: 0.1, x: 0.7 });
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const primedUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const speakingRef = useRef(false);
   const ttsStartedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
