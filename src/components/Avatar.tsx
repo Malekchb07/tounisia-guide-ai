@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES } from "@/lib/i18n";
-import { getSpeechVoices, pickSpeechVoice, preloadSpeechVoices, warmUpSpeechSynthesis } from "@/lib/speech";
+import {
+  getSpeechVoices,
+  pickSpeechVoice,
+  preloadSpeechVoices,
+  warmUpSpeechSynthesis,
+} from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
@@ -101,7 +106,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   };
 
   const createPrimedUtterance = (source = "gesture") => {
-    if (typeof window === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return null;
+    if (typeof window === "undefined" || typeof SpeechSynthesisUtterance === "undefined")
+      return null;
     const u = new SpeechSynthesisUtterance("");
     primedUtteranceRef.current = u;
     console.info("[Avatar] primed empty utterance created", { source });
@@ -110,7 +116,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const speakWithRemoteTts = async (speakText: string, targetLang: string) => {
     const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
-    console.info("[Avatar] remote TTS fallback requested", { text: speakText.slice(0, 60), lang: bcp });
+    console.info("[Avatar] remote TTS fallback requested", {
+      text: speakText.slice(0, 60),
+      lang: bcp,
+    });
     try {
       audioRef.current?.pause();
       audioRef.current = null;
@@ -165,7 +174,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       return;
     }
     if (preferRemote) {
-      console.info("[Avatar] using remote TTS immediately from user gesture", { text: speakText.slice(0, 60), lang: targetLang });
+      console.info("[Avatar] using remote TTS immediately from user gesture", {
+        text: speakText.slice(0, 60),
+        lang: targetLang,
+      });
       void speakWithRemoteTts(speakText, targetLang);
       return;
     }
@@ -195,7 +207,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       /* Speech synthesis may be unavailable on some browsers. */
     }
     if (getSpeechVoices().length === 0) {
-      console.warn("[Avatar] no local speech voices available — using remote TTS fallback", { text: speakText.slice(0, 60), lang: targetLang });
+      console.warn("[Avatar] no local speech voices available — using remote TTS fallback", {
+        text: speakText.slice(0, 60),
+        lang: targetLang,
+      });
       void speakWithRemoteTts(speakText, targetLang);
       return;
     }
@@ -262,7 +277,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     setTimeout(() => {
       if (utteranceRef.current !== u) return;
       if (!started) {
-        console.warn("[Avatar] TTS never started within 1500ms — switching to remote TTS", { text: speakText.slice(0, 60), lang: bcp });
+        console.warn("[Avatar] TTS never started within 1500ms — switching to remote TTS", {
+          text: speakText.slice(0, 60),
+          lang: bcp,
+        });
         try {
           synth.cancel();
         } catch {
@@ -317,7 +335,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     // that triggered this effect (avoids stale closure on rapid route/lang changes).
     const currentText = text;
     const currentLang = lang;
-    console.info("[Avatar] autoSpeak effect RUN", { text: currentText.slice(0, 60), lang: currentLang });
+    console.info("[Avatar] autoSpeak effect RUN", {
+      text: currentText.slice(0, 60),
+      lang: currentLang,
+    });
 
     // Immediately cancel any in-flight speech from a previous route/lang.
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -348,7 +369,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       const target = event?.target instanceof Element ? event.target : null;
       if (target?.closest('[data-avatar-speech-control="true"]')) return;
       if (spoken || cancelled) return;
-      console.info("[Avatar] autoSpeak user-gesture trigger", { text: currentText.slice(0, 60), lang: currentLang });
+      console.info("[Avatar] autoSpeak user-gesture trigger", {
+        text: currentText.slice(0, 60),
+        lang: currentLang,
+      });
       setBlocked(false);
       const primed = createPrimedUtterance("autoSpeak-gesture");
       warmUpSpeechSynthesis();
@@ -375,17 +399,26 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     const id = setTimeout(() => {
       void preloadSpeechVoices().then(() => {
         if (cancelled || spoken) return;
-        console.info("[Avatar] autoSpeak voices preloaded — calling doSpeak", { text: currentText.slice(0, 60), lang: currentLang });
+        console.info("[Avatar] autoSpeak voices preloaded — calling doSpeak", {
+          text: currentText.slice(0, 60),
+          lang: currentLang,
+        });
         doSpeak(currentText, currentLang);
         checkId = setTimeout(() => {
           if (cancelled) return;
           if (!ttsStartedRef.current) {
-            console.warn("[Avatar] autoSpeak first attempt failed, retrying doSpeak", { text: currentText.slice(0, 60), lang: currentLang });
+            console.warn("[Avatar] autoSpeak first attempt failed, retrying doSpeak", {
+              text: currentText.slice(0, 60),
+              lang: currentLang,
+            });
             doSpeak(currentText, currentLang);
             retryId = setTimeout(() => {
               if (cancelled) return;
               if (!ttsStartedRef.current) {
-                console.warn("[Avatar] autoSpeak retry also failed — showing blocked", { text: currentText.slice(0, 60), lang: currentLang });
+                console.warn("[Avatar] autoSpeak retry also failed — showing blocked", {
+                  text: currentText.slice(0, 60),
+                  lang: currentLang,
+                });
                 setBlocked(true);
               } else {
                 spoken = true;
@@ -401,7 +434,10 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }, 300);
 
     return () => {
-      console.info("[Avatar] autoSpeak CLEANUP", { text: currentText.slice(0, 60), lang: currentLang });
+      console.info("[Avatar] autoSpeak CLEANUP", {
+        text: currentText.slice(0, 60),
+        lang: currentLang,
+      });
       cancelled = true;
       clearTimeout(id);
       if (checkId) clearTimeout(checkId);
