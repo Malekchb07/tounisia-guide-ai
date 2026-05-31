@@ -145,7 +145,12 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }
   };
 
-  const doSpeak = (overrideText?: string, overrideLang?: string, primedUtterance?: SpeechSynthesisUtterance | null) => {
+  const doSpeak = (
+    overrideText?: string,
+    overrideLang?: string,
+    primedUtterance?: SpeechSynthesisUtterance | null,
+    preferRemote = false,
+  ) => {
     const speakText = (overrideText ?? text ?? "").trim();
     const targetLang = overrideLang ?? lang;
     console.info("[Avatar] doSpeak called", { text: speakText.slice(0, 60), lang: targetLang });
@@ -157,6 +162,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     if (!("speechSynthesis" in window)) {
       console.warn("[Avatar] doSpeak skipped — speechSynthesis unavailable");
       setBlocked(true);
+      return;
+    }
+    if (preferRemote) {
+      console.info("[Avatar] using remote TTS immediately from user gesture", { text: speakText.slice(0, 60), lang: targetLang });
+      void speakWithRemoteTts(speakText, targetLang);
       return;
     }
     const synth = window.speechSynthesis;
@@ -252,8 +262,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     setTimeout(() => {
       if (utteranceRef.current !== u) return;
       if (!started) {
-        console.warn("[Avatar] TTS never started within 1500ms — showing blocked", { text: speakText.slice(0, 60), lang: bcp });
-        setBlocked(true);
+        console.warn("[Avatar] TTS never started within 1500ms — switching to remote TTS", { text: speakText.slice(0, 60), lang: bcp });
+        try {
+          synth.cancel();
+        } catch {
+          /* Ignore unsupported cancellation. */
+        }
+        utteranceRef.current = null;
+        void speakWithRemoteTts(speakText, targetLang);
       }
     }, 1500);
   };
@@ -264,7 +280,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     // Speak immediately so manual clicks keep the browser's audio permission gesture.
     // If voices are still loading, the browser will use the best default for `u.lang`.
     warmUpSpeechSynthesis();
-    doSpeak(undefined, undefined, createPrimedUtterance("manual-speak"));
+    doSpeak(undefined, undefined, createPrimedUtterance("manual-speak"), true);
   };
 
   const retrySpeak = () => {
@@ -336,7 +352,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       setBlocked(false);
       const primed = createPrimedUtterance("autoSpeak-gesture");
       warmUpSpeechSynthesis();
-      doSpeak(currentText, currentLang, primed);
+      doSpeak(currentText, currentLang, primed, true);
       setTimeout(() => {
         if (cancelled) return;
         if (ttsStartedRef.current) {
