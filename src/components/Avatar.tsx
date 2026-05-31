@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES } from "@/lib/i18n";
-import { pickSpeechVoice, preloadSpeechVoices } from "@/lib/speech";
+import { pickSpeechVoice, preloadSpeechVoices, warmUpSpeechSynthesis } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
@@ -39,6 +39,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   // Mouth opening: y = vertical aperture 0..1, x = horizontal stretch 0..1
   const [mouth, setMouth] = useState<{ y: number; x: number }>({ y: 0.1, x: 0.7 });
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const primedUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speakingRef = useRef(false);
   const ttsStartedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
@@ -98,45 +99,15 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     lipTimerRef.current = setTimeout(stopLipsync, durationMs + 400);
   };
 
-  const playBeep = () => {
-    try {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      try {
-        void ctx.resume();
-      } catch {
-        /* AudioContext resume can fail before user interaction. */
-      }
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = 660;
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
-      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
-      osc.connect(gain).connect(ctx.destination);
-      setBlocked(false);
-      setSpeaking(true);
-      speakingRef.current = true;
-      startLipsync(text || "ah oh ah", 1000);
-      osc.start();
-      osc.stop(ctx.currentTime + 1.05);
-      osc.onended = () => {
-        setSpeaking(false);
-        speakingRef.current = false;
-        stopLipsync();
-        ctx.close();
-      };
-    } catch {
-      setSpeaking(false);
-      stopLipsync();
-    }
+  const createPrimedUtterance = (source = "gesture") => {
+    if (typeof window === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return null;
+    const u = new SpeechSynthesisUtterance("");
+    primedUtteranceRef.current = u;
+    console.info("[Avatar] primed empty utterance created", { source });
+    return u;
   };
 
-  const doSpeak = (overrideText?: string, overrideLang?: string) => {
+  const doSpeak = (overrideText?: string, overrideLang?: string, primedUtterance?: SpeechSynthesisUtterance | null) => {
     const speakText = (overrideText ?? text ?? "").trim();
     const targetLang = overrideLang ?? lang;
     console.info("[Avatar] doSpeak called", { text: speakText.slice(0, 60), lang: targetLang });
@@ -175,7 +146,9 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     } catch {
       /* Speech synthesis may be unavailable on some browsers. */
     }
-    const u = new SpeechSynthesisUtterance(speakText);
+    const u = primedUtterance ?? primedUtteranceRef.current ?? new SpeechSynthesisUtterance("");
+    primedUtteranceRef.current = null;
+    u.text = speakText;
     const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
     const v = pickSpeechVoice(bcp);
     if (v) {
@@ -247,7 +220,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     if (typeof window === "undefined") return;
     // Speak immediately so manual clicks keep the browser's audio permission gesture.
     // If voices are still loading, the browser will use the best default for `u.lang`.
-    doSpeak();
+    warmUpSpeechSynthesis();
+    doSpeak(undefined, undefined, createPrimedUtterance("manual-speak"));
   };
 
   const retrySpeak = () => {
