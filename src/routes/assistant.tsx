@@ -10,7 +10,12 @@ export const Route = createFileRoute("/assistant")({
   head: () => ({
     meta: [
       { title: "AI Guide — TourGuide AI" },
-      { name: "description", content: "Ask Yasmine, your multilingual AI tourist guide." },
+      { name: "description", content: "Chat with Yasmine, your multilingual AI tourist guide for Djerba and Medenine. Ask about monuments, museums, food, beaches and local culture." },
+      { property: "og:title", content: "AI Guide — TourGuide AI" },
+      { property: "og:description", content: "Chat with Yasmine, the multilingual AI tourist guide for Djerba and Medenine." },
+    ],
+    links: [
+      { rel: "canonical", href: "https://tounisia-guide-ai.lovable.app/assistant" },
     ],
   }),
   component: AssistantPage,
