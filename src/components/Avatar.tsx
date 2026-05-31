@@ -114,8 +114,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     try {
       audioRef.current?.pause();
       audioRef.current = null;
-      const params = new URLSearchParams({ ie: "UTF-8", client: "tw-ob", q: speakText, tl: bcp.slice(0, 2) });
-      const audio = new Audio(`https://translate.google.com/translate_tts?${params.toString()}`);
+      const params = new URLSearchParams({ text: speakText.slice(0, 240), lang: bcp.slice(0, 2) });
+      const audio = new Audio(`/api/public/tts?${params.toString()}`);
       audioRef.current = audio;
       audio.onplay = () => {
         ttsStartedRef.current = true;
