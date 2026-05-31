@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, LANGUAGES } from "@/lib/i18n";
-import { pickSpeechVoice, preloadSpeechVoices } from "@/lib/speech";
+import { getSpeechVoices, pickSpeechVoice, preloadSpeechVoices, warmUpSpeechSynthesis } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
 
 type Props = {
@@ -39,6 +39,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   // Mouth opening: y = vertical aperture 0..1, x = horizontal stretch 0..1
   const [mouth, setMouth] = useState<{ y: number; x: number }>({ y: 0.1, x: 0.7 });
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const primedUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const speakingRef = useRef(false);
   const ttsStartedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
@@ -98,45 +100,52 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     lipTimerRef.current = setTimeout(stopLipsync, durationMs + 400);
   };
 
-  const playBeep = () => {
+  const createPrimedUtterance = (source = "gesture") => {
+    if (typeof window === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return null;
+    const u = new SpeechSynthesisUtterance("");
+    primedUtteranceRef.current = u;
+    console.info("[Avatar] primed empty utterance created", { source });
+    return u;
+  };
+
+  const speakWithRemoteTts = async (speakText: string, targetLang: string) => {
+    const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
+    console.info("[Avatar] remote TTS fallback requested", { text: speakText.slice(0, 60), lang: bcp });
     try {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      try {
-        void ctx.resume();
-      } catch {
-        /* AudioContext resume can fail before user interaction. */
-      }
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = 660;
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
-      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
-      osc.connect(gain).connect(ctx.destination);
-      setBlocked(false);
-      setSpeaking(true);
-      speakingRef.current = true;
-      startLipsync(text || "ah oh ah", 1000);
-      osc.start();
-      osc.stop(ctx.currentTime + 1.05);
-      osc.onended = () => {
+      audioRef.current?.pause();
+      audioRef.current = null;
+      const params = new URLSearchParams({ text: speakText.slice(0, 240), lang: bcp.slice(0, 2) });
+      const audio = new Audio(`/api/public/tts?${params.toString()}`);
+      audioRef.current = audio;
+      audio.onplay = () => {
+        ttsStartedRef.current = true;
+        setBlocked(false);
+        setSpeaking(true);
+        speakingRef.current = true;
+        startLipsync(speakText, estimateTtsDuration(speakText));
+        console.info("[Avatar] remote TTS onplay", { text: speakText.slice(0, 60), lang: bcp });
+      };
+      audio.onended = () => {
         setSpeaking(false);
         speakingRef.current = false;
         stopLipsync();
-        ctx.close();
+        console.info("[Avatar] remote TTS onended", { text: speakText.slice(0, 60), lang: bcp });
       };
-    } catch {
-      setSpeaking(false);
-      stopLipsync();
+      audio.onerror = () => {
+        setSpeaking(false);
+        speakingRef.current = false;
+        stopLipsync();
+        setBlocked(true);
+        console.warn("[Avatar] remote TTS failed", { text: speakText.slice(0, 60), lang: bcp });
+      };
+      await audio.play();
+    } catch (err) {
+      console.warn("[Avatar] remote TTS play blocked or failed", err);
+      setBlocked(true);
     }
   };
 
-  const doSpeak = (overrideText?: string, overrideLang?: string) => {
+  const doSpeak = (overrideText?: string, overrideLang?: string, primedUtterance?: SpeechSynthesisUtterance | null) => {
     const speakText = (overrideText ?? text ?? "").trim();
     const targetLang = overrideLang ?? lang;
     console.info("[Avatar] doSpeak called", { text: speakText.slice(0, 60), lang: targetLang });
@@ -175,7 +184,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     } catch {
       /* Speech synthesis may be unavailable on some browsers. */
     }
-    const u = new SpeechSynthesisUtterance(speakText);
+    if (getSpeechVoices().length === 0) {
+      console.warn("[Avatar] no local speech voices available — using remote TTS fallback", { text: speakText.slice(0, 60), lang: targetLang });
+      void speakWithRemoteTts(speakText, targetLang);
+      return;
+    }
+    const u = primedUtterance ?? primedUtteranceRef.current ?? new SpeechSynthesisUtterance("");
+    primedUtteranceRef.current = null;
+    u.text = speakText;
     const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
     const v = pickSpeechVoice(bcp);
     if (v) {
@@ -247,7 +263,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     if (typeof window === "undefined") return;
     // Speak immediately so manual clicks keep the browser's audio permission gesture.
     // If voices are still loading, the browser will use the best default for `u.lang`.
-    doSpeak();
+    warmUpSpeechSynthesis();
+    doSpeak(undefined, undefined, createPrimedUtterance("manual-speak"));
   };
 
   const retrySpeak = () => {
@@ -268,6 +285,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
         /* Ignore unsupported speech cancellation. */
       }
     }
+    audioRef.current?.pause();
+    audioRef.current = null;
     setSpeaking(false);
     speakingRef.current = false;
     stopLipsync();
@@ -302,13 +321,22 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     let cancelled = false;
     let checkId: ReturnType<typeof setTimeout> | undefined;
     let retryId: ReturnType<typeof setTimeout> | undefined;
-    let listenersId: ReturnType<typeof setTimeout> | undefined;
+    const cleanup = () => {
+      window.removeEventListener("pointerdown", trigger);
+      window.removeEventListener("keydown", trigger);
+      window.removeEventListener("touchstart", trigger);
+      window.removeEventListener("scroll", trigger);
+    };
 
-    const trigger = () => {
+    const trigger = (event?: Event) => {
+      const target = event?.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-avatar-speech-control="true"]')) return;
       if (spoken || cancelled) return;
       console.info("[Avatar] autoSpeak user-gesture trigger", { text: currentText.slice(0, 60), lang: currentLang });
       setBlocked(false);
-      doSpeak(currentText, currentLang);
+      const primed = createPrimedUtterance("autoSpeak-gesture");
+      warmUpSpeechSynthesis();
+      doSpeak(currentText, currentLang, primed);
       setTimeout(() => {
         if (cancelled) return;
         if (ttsStartedRef.current) {
@@ -322,12 +350,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       cleanup();
     };
 
-    const cleanup = () => {
-      window.removeEventListener("pointerdown", trigger);
-      window.removeEventListener("keydown", trigger);
-      window.removeEventListener("touchstart", trigger);
-      window.removeEventListener("scroll", trigger);
-    };
+    console.info("[Avatar] autoSpeak attaching immediate gesture listeners");
+    window.addEventListener("pointerdown", trigger);
+    window.addEventListener("keydown", trigger);
+    window.addEventListener("touchstart", trigger);
+    window.addEventListener("scroll", trigger);
 
     const id = setTimeout(() => {
       void preloadSpeechVoices().then(() => {
@@ -354,15 +381,6 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
             console.info("[Avatar] autoSpeak first attempt succeeded");
           }
         }, 2200);
-
-        listenersId = setTimeout(() => {
-          if (cancelled || spoken) return;
-          console.info("[Avatar] autoSpeak attaching gesture listeners");
-          window.addEventListener("pointerdown", trigger);
-          window.addEventListener("keydown", trigger);
-          window.addEventListener("touchstart", trigger);
-          window.addEventListener("scroll", trigger);
-        }, 500);
       });
     }, 300);
 
@@ -372,7 +390,6 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       clearTimeout(id);
       if (checkId) clearTimeout(checkId);
       if (retryId) clearTimeout(retryId);
-      if (listenersId) clearTimeout(listenersId);
       cleanup();
       stop();
     };
@@ -449,6 +466,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       {showControls && text && (
         <button
           type="button"
+          data-avatar-speech-control="true"
           onClick={speaking ? stop : speak}
           className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm font-medium text-foreground shadow-soft transition hover:bg-secondary"
         >
@@ -459,6 +477,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       {blocked && (
         <button
           type="button"
+          data-avatar-speech-control="true"
           onClick={retrySpeak}
           className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft transition hover:bg-primary/90"
         >

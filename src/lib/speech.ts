@@ -70,11 +70,7 @@ export function warmUpSpeechSynthesis(): void {
   if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
   void preloadSpeechVoices();
   try {
-    const warmup = new SpeechSynthesisUtterance(" ");
-    warmup.volume = 0;
-    warmup.rate = 1;
     synth.resume();
-    synth.speak(warmup);
   } catch {
     /* Ignore browsers that reject gesture warmup. */
   }
