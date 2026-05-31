@@ -184,6 +184,11 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     } catch {
       /* Speech synthesis may be unavailable on some browsers. */
     }
+    if (getSpeechVoices().length === 0) {
+      console.warn("[Avatar] no local speech voices available — using remote TTS fallback", { text: speakText.slice(0, 60), lang: targetLang });
+      void speakWithRemoteTts(speakText, targetLang);
+      return;
+    }
     const u = primedUtterance ?? primedUtteranceRef.current ?? new SpeechSynthesisUtterance("");
     primedUtteranceRef.current = null;
     u.text = speakText;
@@ -280,6 +285,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
         /* Ignore unsupported speech cancellation. */
       }
     }
+    audioRef.current?.pause();
+    audioRef.current = null;
     setSpeaking(false);
     speakingRef.current = false;
     stopLipsync();
