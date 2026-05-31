@@ -283,7 +283,9 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       window.removeEventListener("scroll", trigger);
     };
 
-    const trigger = () => {
+    const trigger = (event?: Event) => {
+      const target = event?.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-avatar-speech-control="true"]')) return;
       if (spoken || cancelled) return;
       console.info("[Avatar] autoSpeak user-gesture trigger", { text: currentText.slice(0, 60), lang: currentLang });
       setBlocked(false);
@@ -419,6 +421,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       {showControls && text && (
         <button
           type="button"
+          data-avatar-speech-control="true"
           onClick={speaking ? stop : speak}
           className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm font-medium text-foreground shadow-soft transition hover:bg-secondary"
         >
@@ -429,6 +432,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       {blocked && (
         <button
           type="button"
+          data-avatar-speech-control="true"
           onClick={retrySpeak}
           className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft transition hover:bg-primary/90"
         >
