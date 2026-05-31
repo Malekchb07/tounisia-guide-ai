@@ -138,9 +138,15 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   const doSpeak = (overrideText?: string, overrideLang?: string) => {
     const speakText = (overrideText ?? text ?? "").trim();
-    if (typeof window === "undefined" || !speakText) return;
+    const targetLang = overrideLang ?? lang;
+    console.info("[Avatar] doSpeak called", { text: speakText.slice(0, 60), lang: targetLang });
+    if (typeof window === "undefined" || !speakText) {
+      console.warn("[Avatar] doSpeak skipped — no window or empty text");
+      return;
+    }
     ttsStartedRef.current = false;
     if (!("speechSynthesis" in window)) {
+      console.warn("[Avatar] doSpeak skipped — speechSynthesis unavailable");
       setBlocked(true);
       return;
     }
@@ -148,6 +154,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     // Hard reset: cancel any queued/in-flight utterance before creating a new one.
     try {
       synth.cancel();
+      console.info("[Avatar] synth.cancel() executed");
     } catch {
       /* Speech synthesis may be unavailable on some browsers. */
     }
@@ -169,10 +176,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       /* Speech synthesis may be unavailable on some browsers. */
     }
     const u = new SpeechSynthesisUtterance(speakText);
-    const targetLang = overrideLang ?? lang;
     const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
     const v = pickSpeechVoice(bcp);
-    if (v) u.voice = v;
+    if (v) {
+      u.voice = v;
+      console.info("[Avatar] picked voice", v.name, "for", bcp);
+    } else {
+      console.warn("[Avatar] no voice found for", bcp);
+    }
     u.lang = bcp;
     u.rate = 0.98;
     u.pitch = 1.05;
@@ -187,6 +198,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       setBlocked(false);
       setSpeaking(true);
       speakingRef.current = true;
+      console.info("[Avatar] TTS onstart", { text: speakText.slice(0, 60), lang: bcp });
       startLipsync(speakText, estimated);
     };
     u.onboundary = (ev: SpeechSynthesisEvent) => {
@@ -200,12 +212,14 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     };
     u.onend = () => {
       if (utteranceRef.current !== u) return;
+      console.info("[Avatar] TTS onend", { text: speakText.slice(0, 60) });
       setSpeaking(false);
       speakingRef.current = false;
       stopLipsync();
     };
-    u.onerror = () => {
+    u.onerror = (ev: SpeechSynthesisErrorEvent) => {
       if (utteranceRef.current !== u) return;
+      console.warn("[Avatar] TTS onerror", ev.error, { text: speakText.slice(0, 60), lang: bcp });
       setSpeaking(false);
       speakingRef.current = false;
       stopLipsync();
@@ -214,12 +228,17 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     utteranceRef.current = u;
     try {
       synth.speak(u);
-    } catch {
+      console.info("[Avatar] synth.speak() queued", { text: speakText.slice(0, 60), lang: bcp });
+    } catch (err) {
+      console.warn("[Avatar] synth.speak() threw", err);
       setBlocked(true);
     }
     setTimeout(() => {
       if (utteranceRef.current !== u) return;
-      if (!started) setBlocked(true);
+      if (!started) {
+        console.warn("[Avatar] TTS never started within 1500ms — showing blocked", { text: speakText.slice(0, 60), lang: bcp });
+        setBlocked(true);
+      }
     }, 1500);
   };
 
