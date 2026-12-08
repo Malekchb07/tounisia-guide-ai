@@ -7,6 +7,7 @@ import {
   warmUpSpeechSynthesis,
 } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
+import { YasmineFigure } from "@/components/YasmineFigure";
 
 type Props = {
   text?: string;
@@ -55,7 +56,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     speakingRef.current = speaking;
   }, [speaking]);
 
-  const dim = size === "lg" ? "h-44 w-44" : size === "sm" ? "h-20 w-20" : "h-32 w-32";
+  const dim =
+    size === "lg" ? "h-72 w-[230px]" : size === "sm" ? "h-[120px] w-24" : "h-56 w-[180px]";
 
   const stopLipsync = () => {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
@@ -123,7 +125,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     try {
       audioRef.current?.pause();
       audioRef.current = null;
-      const params = new URLSearchParams({ text: speakText.slice(0, 240), lang: bcp.slice(0, 2) });
+      const remoteText = speakText.slice(0, 240);
+      const params = new URLSearchParams({ text: remoteText, lang: bcp.slice(0, 2) });
       // Fetch as blob with credentials so preview-auth cookies are sent and
       // a 302→HTML redirect surfaces as a real error instead of an
       // "unsupported source" failure in <audio>.
@@ -149,7 +152,13 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
         setBlocked(false);
         setSpeaking(true);
         speakingRef.current = true;
-        startLipsync(speakText, estimateTtsDuration(speakText));
+        // Use the real audio length when the browser knows it, so the mouth
+        // stops moving when the voice does.
+        const realMs =
+          Number.isFinite(audio.duration) && audio.duration > 0
+            ? (audio.duration - audio.currentTime) * 1000
+            : 0;
+        startLipsync(remoteText, realMs > 0 ? realMs : estimateTtsDuration(remoteText));
         console.info("[Avatar] remote TTS onplay", { text: speakText.slice(0, 60), lang: bcp });
       };
       audio.onended = () => {
@@ -470,70 +479,15 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
 
   useEffect(() => () => stop(), []);
 
-  const mouthRy = 1.5 + mouth.y * 7.5; // 1.5..9
-  const mouthRx = 7 + mouth.x * 6; // 7..13
-
   return (
     <div className="flex flex-col items-center gap-3">
       <div className={`relative ${dim} avatar-bob`}>
-        <div className="absolute inset-0 rounded-full bg-sunset opacity-30 blur-2xl" />
-        <svg viewBox="0 0 200 200" className="relative h-full w-full drop-shadow-xl" aria-hidden>
-          <defs>
-            <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#f5d6b8" />
-              <stop offset="1" stopColor="#e0b08a" />
-            </linearGradient>
-            <linearGradient id="scarf" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="oklch(0.585 0.155 38)" />
-              <stop offset="1" stopColor="oklch(0.42 0.12 28)" />
-            </linearGradient>
-            <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="oklch(0.82 0.13 84)" />
-              <stop offset="1" stopColor="oklch(0.974 0.014 80)" />
-            </linearGradient>
-          </defs>
-          <circle cx="100" cy="100" r="96" fill="url(#bg)" />
-          <path
-            d="M40 110 C40 60, 160 60, 160 110 L160 150 C160 175, 130 190, 100 190 C70 190, 40 175, 40 150 Z"
-            fill="url(#scarf)"
-          />
-          <ellipse cx="100" cy="115" rx="44" ry="50" fill="url(#skin)" />
-          <path
-            d="M60 90 Q100 75 140 90 L140 100 Q100 88 60 100 Z"
-            fill="oklch(0.27 0.04 145)"
-            opacity="0.6"
-          />
-          <g>
-            <ellipse cx="84" cy="112" rx="4" ry={speaking ? 4 : 5} fill="#2b1d12" />
-            <ellipse cx="116" cy="112" rx="4" ry={speaking ? 4 : 5} fill="#2b1d12" />
-          </g>
-          <circle cx="74" cy="132" r="6" fill="oklch(0.7 0.13 25)" opacity="0.35" />
-          <circle cx="126" cy="132" r="6" fill="oklch(0.7 0.13 25)" opacity="0.35" />
-          {/* Mouth — driven by lipsync state */}
-          <g style={{ transformOrigin: "100px 148px", transition: "transform 60ms linear" }}>
-            <ellipse
-              cx="100"
-              cy="148"
-              rx={speaking ? mouthRx : 11}
-              ry={speaking ? mouthRy : 2.5}
-              fill="#7a2a1a"
-              style={{ transition: "rx 70ms linear, ry 70ms linear" }}
-            />
-            {/* Inner mouth shadow for depth when wide open */}
-            {speaking && mouth.y > 0.4 && (
-              <ellipse
-                cx="100"
-                cy={148 + mouthRy * 0.2}
-                rx={mouthRx * 0.6}
-                ry={mouthRy * 0.55}
-                fill="#3a0f08"
-                opacity={0.6}
-              />
-            )}
-          </g>
-          <circle cx="56" cy="130" r="3" fill="oklch(0.82 0.13 84)" />
-          <circle cx="144" cy="130" r="3" fill="oklch(0.82 0.13 84)" />
-        </svg>
+        <div className="absolute inset-x-2 bottom-0 top-6 rounded-t-full bg-sunset opacity-30 blur-2xl" />
+        <YasmineFigure
+          mouth={mouth}
+          speaking={speaking}
+          className="relative h-full w-full drop-shadow-xl"
+        />
       </div>
       {showControls && text && (
         <button
