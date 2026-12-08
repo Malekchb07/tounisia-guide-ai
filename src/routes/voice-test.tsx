@@ -8,6 +8,8 @@ type PermissionState = "unknown" | "granted" | "denied" | "prompt";
 export const Route = createFileRoute("/voice-test")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Voice Test — TourGuide AI" },
       { name: "description", content: "Test your microphone and speaker before chatting with the multilingual AI tourist guide for Djerba and Medenine." },
       { property: "og:title", content: "Voice Test — TourGuide AI" },

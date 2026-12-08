@@ -8,6 +8,8 @@ import type { Session } from "@supabase/supabase-js";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Admin — TourGuide AI" },
       { name: "description", content: "Internal admin console to manage tourism locations, descriptions and media for the TourGuide AI app." },
       { property: "og:title", content: "Admin — TourGuide AI" },

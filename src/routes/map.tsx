@@ -9,6 +9,8 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/map")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Interactive Map — TourGuide AI" },
       { name: "description", content: "Interactive map of Djerba and Medenine: filter monuments, museums, beaches, hotels and restaurants, and open each place's guide." },
       { property: "og:title", content: "Interactive Map — TourGuide AI" },

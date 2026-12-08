@@ -7,6 +7,8 @@ import { Map, QrCode, Sparkles, ArrowRight, Mic } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "TourGuide AI — Discover Djerba & Medenine" },
       { name: "description", content: "Your pocket multilingual guide to Djerba and Medenine: scan QR codes at monuments and museums, browse beaches, hotels and restaurants on the map, and chat with an AI guide." },
       { property: "og:title", content: "TourGuide AI — Discover Djerba & Medenine" },

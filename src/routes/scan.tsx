@@ -6,6 +6,8 @@ import { QrCode } from "lucide-react";
 export const Route = createFileRoute("/scan")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Scan QR — TourGuide AI" },
       { name: "description", content: "Scan a location QR code at any Djerba or Medenine landmark to instantly open its multilingual interactive guide." },
       { property: "og:title", content: "Scan QR — TourGuide AI" },

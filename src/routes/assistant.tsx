@@ -9,6 +9,8 @@ import { Send } from "lucide-react";
 export const Route = createFileRoute("/assistant")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "AI Guide — TourGuide AI" },
       { name: "description", content: "Chat with Yasmine, your multilingual AI tourist guide for Djerba and Medenine. Ask about monuments, museums, food, beaches and local culture." },
       { property: "og:title", content: "AI Guide — TourGuide AI" },
