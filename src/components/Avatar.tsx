@@ -7,7 +7,8 @@ import {
   warmUpSpeechSynthesis,
 } from "@/lib/speech";
 import { Volume2, Square, RotateCcw } from "lucide-react";
-import { YasmineFigure } from "@/components/YasmineFigure";
+import { GuideFigure } from "@/components/GuideFigure";
+import { useGuide } from "@/lib/guides";
 
 type Props = {
   text?: string;
@@ -40,6 +41,7 @@ function visemeFor(ch: string): { y: number; x: number } {
 
 export function Avatar({ text, autoSpeak = false, size = "md", showControls = true }: Props) {
   const { lang, t } = useI18n();
+  const { guide } = useGuide();
   const [speaking, setSpeaking] = useState(false);
   const [blocked, setBlocked] = useState(false);
   // Mouth opening: y = vertical aperture 0..1, x = horizontal stretch 0..1
@@ -57,7 +59,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
   }, [speaking]);
 
   const dim =
-    size === "lg" ? "h-72 w-[230px]" : size === "sm" ? "h-[120px] w-24" : "h-56 w-[180px]";
+    size === "lg" ? "h-[340px] w-[272px]" : size === "sm" ? "h-[120px] w-24" : "h-56 w-[180px]";
 
   const stopLipsync = () => {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
@@ -247,7 +249,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     primedUtteranceRef.current = null;
     u.text = speakText;
     const bcp = LANGUAGES.find((l) => l.code === targetLang)?.bcp47 ?? "en-US";
-    const v = pickSpeechVoice(bcp);
+    const v = pickSpeechVoice(bcp, guide.gender);
     if (v) {
       u.voice = v;
       console.info("[Avatar] picked voice", v.name, "for", bcp);
@@ -256,7 +258,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     }
     u.lang = bcp;
     u.rate = 0.98;
-    u.pitch = 1.05;
+    u.pitch = guide.pitch;
     const estimated = estimateTtsDuration(speakText, u.rate);
     let started = false;
     let actualStart = 0;
@@ -475,7 +477,7 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
       stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, lang, autoSpeak]);
+  }, [text, lang, autoSpeak, guide.id]);
 
   useEffect(() => () => stop(), []);
 
@@ -483,7 +485,8 @@ export function Avatar({ text, autoSpeak = false, size = "md", showControls = tr
     <div className="flex flex-col items-center gap-3">
       <div className={`relative ${dim} avatar-bob`}>
         <div className="absolute inset-x-2 bottom-0 top-6 rounded-t-full bg-sunset opacity-30 blur-2xl" />
-        <YasmineFigure
+        <GuideFigure
+          guide={guide}
           mouth={mouth}
           speaking={speaking}
           className="relative h-full w-full drop-shadow-xl"

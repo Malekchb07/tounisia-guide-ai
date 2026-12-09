@@ -14,6 +14,7 @@ export const askAssistant = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       lang: z.enum(["en", "fr", "ar", "it", "de", "es"]),
+      guide: z.enum(["yasmine", "youssef"]).optional(),
       question: z.string().min(1).max(1000),
       context: z
         .object({
@@ -31,7 +32,8 @@ export const askAssistant = createServerFn({ method: "POST" })
       return { answer: "AI is not configured.", error: "missing_api_key" as const };
     }
     const langName = LANG_NAMES[data.lang] ?? "English";
-    const sys = `You are Yasmine, a warm, knowledgeable tourist guide for Djerba and Medenine, Tunisia. Always reply in ${langName}. Keep answers concise (max 4 short paragraphs), friendly, and grounded in well-known facts. If you don't know, say so politely.`;
+    const guideName = data.guide === "youssef" ? "Youssef" : "Yasmine";
+    const sys = `You are ${guideName}, a warm, knowledgeable tourist guide for Djerba and Medenine, Tunisia. Always reply in ${langName}. Keep answers concise (max 4 short paragraphs), friendly, and grounded in well-known facts. If you don't know, say so politely.`;
     const ctx = data.context
       ? `Current place: ${data.context.title}${data.context.city ? `, ${data.context.city}` : ""}.\nAbout: ${data.context.description ?? ""}\nHistory: ${data.context.historical_info ?? ""}`
       : "No specific place selected.";

@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Avatar } from "@/components/Avatar";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { GuideSelector } from "@/components/GuideSelector";
+import { useGuide } from "@/lib/guides";
 import { useI18n } from "@/lib/i18n";
 import { Map, QrCode, Sparkles, ArrowRight, Mic } from "lucide-react";
 
@@ -23,15 +25,28 @@ export const Route = createFileRoute("/")({
 
 function Welcome() {
   const { t } = useI18n();
+  const { guide } = useGuide();
   return (
     <div className="mx-auto max-w-md px-5 py-6">
       <section className="relative overflow-hidden rounded-3xl bg-sunset p-6 text-primary-foreground shadow-warm">
         <div className="relative z-10 flex flex-col items-center text-center">
-          <Avatar text={t("intro")} autoSpeak size="lg" showControls />
+          <Avatar
+            text={t(guide.id === "youssef" ? "intro_youssef" : "intro")}
+            autoSpeak
+            size="lg"
+            showControls
+          />
           <h1 className="mt-4 font-display text-3xl font-bold leading-tight">{t("appName")} — Your pocket guide to Djerba &amp; Medenine</h1>
           <p className="mt-1 text-sm opacity-95">{t("tagline")}</p>
         </div>
         <div className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-accent/40 blur-2xl" />
+      </section>
+
+      <section className="mt-6 rounded-3xl bg-card p-5 shadow-soft">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("chooseGuide")}
+        </h2>
+        <GuideSelector />
       </section>
 
       <section className="mt-6 rounded-3xl bg-card p-5 shadow-soft">

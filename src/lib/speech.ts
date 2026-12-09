@@ -54,10 +54,27 @@ export function preloadSpeechVoices(timeoutMs = 2500): Promise<SpeechSynthesisVo
   return promise;
 }
 
-export function pickSpeechVoice(targetBcp: string): SpeechSynthesisVoice | undefined {
+// Browsers don't expose a voice's gender, so match common voice names.
+const FEMALE_HINTS =
+  /female|woman|zira|hazel|susan|samantha|victoria|karen|moira|tessa|fiona|serena|amelie|audrey|julie|hortense|denise|elsa|alice|federica|paulina|helena|laura|monica|lucia|elvira|hoda|salma|zariyah|laila|katja|hedda|marlene|vicki|anna|aria|jenny|sonia/i;
+const MALE_HINTS =
+  /\bmale\b|\bman\b|david|george|mark|daniel|alex|fred|thomas|paul|claude|henri|jorge|pablo|diego|alvaro|luca|cosimo|stefan|conrad|naayf|hamed|maged|tarik|shakir|guy|ryan|christopher|eric|rafael/i;
+
+export function pickSpeechVoice(
+  targetBcp: string,
+  gender?: "female" | "male",
+): SpeechSynthesisVoice | undefined {
   const target = targetBcp.toLowerCase();
   const short = target.slice(0, 2);
   const voices = getSpeechVoices();
+  const sameLang = voices.filter((v) => v.lang.toLowerCase().startsWith(short));
+  if (gender && sameLang.length > 0) {
+    const wanted = gender === "female" ? FEMALE_HINTS : MALE_HINTS;
+    const other = gender === "female" ? MALE_HINTS : FEMALE_HINTS;
+    const matches = sameLang.filter((v) => wanted.test(v.name) && !other.test(v.name));
+    const exact = matches.find((v) => v.lang.toLowerCase() === target);
+    if (exact || matches[0]) return exact ?? matches[0];
+  }
   return (
     voices.find((v) => v.lang.toLowerCase() === target) ||
     voices.find((v) => v.lang.toLowerCase().startsWith(short)) ||

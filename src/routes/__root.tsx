@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
+import { GuideProvider } from "@/lib/guides";
 import { installSpeechWarmupListeners, preloadSpeechVoices } from "@/lib/speech";
 import { Toaster } from "@/components/ui/sonner";
 import { TopBar, BottomNav } from "@/components/Chrome";
@@ -126,6 +127,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
+        <GuideProvider>
         <div className="flex min-h-dvh flex-col bg-sea">
           <TopBar />
           <main className="flex-1">
@@ -134,6 +136,7 @@ function RootComponent() {
           <BottomNav />
         </div>
         <Toaster />
+        </GuideProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

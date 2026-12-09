@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { askAssistant } from "@/lib/assistant.functions";
+import { useGuide } from "@/lib/guides";
 import { Avatar } from "@/components/Avatar";
 import { useI18n } from "@/lib/i18n";
 import { Send } from "lucide-react";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/assistant")({
 
 function AssistantPage() {
   const { t, lang } = useI18n();
+  const { guide } = useGuide();
   const ask = useServerFn(askAssistant);
   const [q, setQ] = useState("");
   const [thread, setThread] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
@@ -37,7 +39,7 @@ function AssistantPage() {
     setBusy(true);
     setThread((p) => [...p, { role: "user", content: question }]);
     setQ("");
-    const res = await ask({ data: { lang, question } });
+    const res = await ask({ data: { lang, question, guide: guide.id } });
     if (res.error === "rate_limited") {
       setThread((p) => [...p, { role: "assistant", content: "Rate limit — please try again." }]);
     } else if (res.error === "payment_required") {
@@ -58,7 +60,7 @@ function AssistantPage() {
       <div className="rounded-3xl bg-sunset p-5 text-primary-foreground shadow-warm">
         <div className="flex flex-col items-center text-center">
           <Avatar text={latest} autoSpeak={!!latest} size="md" showControls />
-          <p className="mt-3 text-sm opacity-95">{t("yourGuide")}</p>
+          <p className="mt-3 text-sm opacity-95">{t(guide.id === "youssef" ? "yourGuide_youssef" : "yourGuide")}</p>
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { getLocationBySlug, listLocations } from "@/lib/locations.functions";
 import { askAssistant } from "@/lib/assistant.functions";
+import { useGuide } from "@/lib/guides";
 import { Avatar } from "@/components/Avatar";
 import { useI18n } from "@/lib/i18n";
 import { ArrowLeft, Clock, MapPin, Send, Sparkles } from "lucide-react";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/location/$slug")({
 function LocationPage() {
   const { slug } = Route.useParams();
   const { t, lang } = useI18n();
+  const { guide } = useGuide();
   const navigate = useNavigate();
   const get = useServerFn(getLocationBySlug);
   const list = useServerFn(listLocations);
@@ -77,6 +79,7 @@ function LocationPage() {
         data: {
           lang,
           question,
+          guide: guide.id,
           context: {
             title: loc.title,
             city: loc.city,
