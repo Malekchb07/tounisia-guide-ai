@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -7,7 +7,7 @@ import { askAssistant } from "@/lib/assistant.functions";
 import { useGuide } from "@/lib/guides";
 import { Avatar } from "@/components/Avatar";
 import { useI18n } from "@/lib/i18n";
-import { ArrowLeft, Clock, MapPin, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, Camera, Clock, MapPin, Send, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/location/$slug")({
   head: ({ params }) => {
@@ -137,6 +137,15 @@ function LocationPage() {
             <Avatar text={narration} autoSpeak size="sm" showControls />
             <p className="flex-1 text-sm leading-relaxed text-foreground/90">{loc.description}</p>
           </div>
+
+          <Link
+            to="/tour"
+            search={{ place: loc.slug }}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground shadow-warm"
+          >
+            <Camera className="h-5 w-5" />
+            {t("arTour")}
+          </Link>
         </div>
 
         {loc.historical_info && (

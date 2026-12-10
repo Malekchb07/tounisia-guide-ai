@@ -40,11 +40,18 @@ function ScanPage() {
           { facingMode: "environment" },
           { fps: 10, qrbox: { width: 240, height: 240 } },
           (decoded) => {
-            // Accept full URLs or just a slug
+            // Accept tour links (/tour?place=slug&point=n), location URLs, or a bare slug.
             let slug = decoded.trim();
             try {
               const u = new URL(decoded);
               const parts = u.pathname.split("/").filter(Boolean);
+              if (parts[parts.length - 1] === "tour") {
+                const place = u.searchParams.get("place") ?? undefined;
+                const point = Number(u.searchParams.get("point")) || undefined;
+                scanner.stop().catch(() => {});
+                navigate({ to: "/tour", search: { place, point } });
+                return;
+              }
               const idx = parts.indexOf("location");
               if (idx >= 0 && parts[idx + 1]) slug = parts[idx + 1];
             } catch {

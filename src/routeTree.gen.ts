@@ -15,6 +15,7 @@ import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TourRouteImport } from './routes/tour'
 import { Route as VoiceTestRouteImport } from './routes/voice-test'
 import { Route as LocationSlugRouteImport } from './routes/location.$slug'
 import { Route as ApiPublicTtsRouteImport } from './routes/api/public/tts'
@@ -49,6 +50,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TourRoute = TourRouteImport.update({
+  id: '/tour',
+  path: '/tour',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VoiceTestRoute = VoiceTestRouteImport.update({
   id: '/voice-test',
   path: '/voice-test',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/map': typeof MapRoute
   '/scan': typeof ScanRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/tour': typeof TourRoute
   '/voice-test': typeof VoiceTestRoute
   '/location/$slug': typeof LocationSlugRoute
   '/api/public/tts': typeof ApiPublicTtsRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/map': typeof MapRoute
   '/scan': typeof ScanRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/tour': typeof TourRoute
   '/voice-test': typeof VoiceTestRoute
   '/location/$slug': typeof LocationSlugRoute
   '/api/public/tts': typeof ApiPublicTtsRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/map': typeof MapRoute
   '/scan': typeof ScanRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/tour': typeof TourRoute
   '/voice-test': typeof VoiceTestRoute
   '/location/$slug': typeof LocationSlugRoute
   '/api/public/tts': typeof ApiPublicTtsRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/scan'
     | '/sitemap.xml'
+    | '/tour'
     | '/voice-test'
     | '/location/$slug'
     | '/api/public/tts'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/scan'
     | '/sitemap.xml'
+    | '/tour'
     | '/voice-test'
     | '/location/$slug'
     | '/api/public/tts'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/scan'
     | '/sitemap.xml'
+    | '/tour'
     | '/voice-test'
     | '/location/$slug'
     | '/api/public/tts'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   MapRoute: typeof MapRoute
   ScanRoute: typeof ScanRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TourRoute: typeof TourRoute
   VoiceTestRoute: typeof VoiceTestRoute
   LocationSlugRoute: typeof LocationSlugRoute
   ApiPublicTtsRoute: typeof ApiPublicTtsRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tour': {
+      id: '/tour'
+      path: '/tour'
+      fullPath: '/tour'
+      preLoaderRoute: typeof TourRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/voice-test': {
       id: '/voice-test'
       path: '/voice-test'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   MapRoute: MapRoute,
   ScanRoute: ScanRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TourRoute: TourRoute,
   VoiceTestRoute: VoiceTestRoute,
   LocationSlugRoute: LocationSlugRoute,
   ApiPublicTtsRoute: ApiPublicTtsRoute,

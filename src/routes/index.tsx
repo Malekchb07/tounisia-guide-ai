@@ -4,7 +4,7 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { GuideSelector } from "@/components/GuideSelector";
 import { useGuide } from "@/lib/guides";
 import { useI18n } from "@/lib/i18n";
-import { Map, QrCode, Sparkles, ArrowRight, Mic } from "lucide-react";
+import { Map, QrCode, Sparkles, ArrowRight, Mic, Camera } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -57,6 +57,7 @@ function Welcome() {
       </section>
 
       <section className="mt-6 grid grid-cols-1 gap-3">
+        <ActionCard to="/tour" icon={Camera} title={t("arTour")} />
         <ActionCard to="/map" icon={Map} title={t("openMap")} />
         <ActionCard to="/scan" icon={QrCode} title={t("scanQr")} />
         <ActionCard to="/assistant" icon={Sparkles} title={t("askAi")} />
